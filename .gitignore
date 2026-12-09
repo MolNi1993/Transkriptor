@@ -1,0 +1,27 @@
+# Build-Ergebnisse
+/build/
+/dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Testdaten, Ausgaben und lokale Daten (nie einchecken)
+/testmedia/
+/out*/
+*.log
+settings.json
+/jobs/
+/models/
+.voices/
+*.part
+
+# Editor/System
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

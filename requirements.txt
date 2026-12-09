@@ -1,0 +1,10 @@
+# Laufzeit-Abhaengigkeiten von Transkriptor (W01 V2) – fest gepinnt
+faster-whisper==1.2.1
+ctranslate2==4.9.2
+av==19.0.2
+onnxruntime==1.32.0
+numpy==2.5.5
+huggingface-hub==2.6.0
+tokenizers==0.23.3
+sherpa-onnx==2.0.3
+PySide6-Essentials==6.12.1

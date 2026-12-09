@@ -1,0 +1,5 @@
+# Nur fuer Tests, Testdateien und Bilder (nicht fuer den Betrieb noetig)
+-r requirements.txt
+piper-tts
+pypdf
+pillow

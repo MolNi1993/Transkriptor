@@ -1,0 +1,36 @@
+Transkriptor (W01 V2) – Kurzanleitung
+======================================
+
+Transkribiert Audio- und Videodateien lokal auf diesem Computer (ohne Cloud) und
+speichert das Ergebnis als Text (.txt) und/oder PDF.
+
+Formate:   mp3, aac, m4a, wav, flac, ogg, opus, wma, mp4, mkv, webm, mov, avi, m4v, ts
+Sprachen:  Deutsch, Französisch, Englisch, Luxemburgisch, automatische Erkennung
+
+So geht's
+---------
+1. Dateien in das Fenster ziehen oder „Hinzufügen …“ klicken.
+2. Sprache der Aufnahme, Modell und Ausgabe wählen; optional Zeitstempel und
+   Sprechererkennung einschalten.
+3. „Transkription starten“. Das Ergebnis liegt neben der Originaldatei oder im
+   gewählten Zielordner. Vorhandene Dateien werden nie überschrieben.
+
+Gut zu wissen
+-------------
+- Beim ersten Gebrauch lädt das Programm das gewählte Whisper-Modell einmalig
+  herunter (z. B. large-v3 ca. 3,1 GB). Danach funktioniert alles offline.
+- Luxemburgisch: Wird „Luxemburgisch“ gewählt, nutzt das Programm automatisch
+  das vom Zenter fir d'Lëtzebuerger Sprooch (ZLS) nachtrainierte Modell.
+- NVIDIA-Grafikkarte: Einstellungen → GPU-Beschleunigung → „GPU-Paket
+  herunterladen“ (einmalig ca. 1,3 GB). Danach „Rechenwerk: Automatisch“.
+- Sprache der Oberfläche: Einstellungen → „Sprache der Benutzeroberfläche“
+  (11 Sprachen, Standard Deutsch).
+
+Speicherorte
+------------
+Einstellungen:  %APPDATA%\Transkriptor (W01 V2)\settings.json
+Modelle, GPU:   %LOCALAPPDATA%\Transkriptor (W01 V2)\
+
+Das Programm speichert keine Protokolldateien und sendet keine Daten. Es
+verbindet sich nur zum Herunterladen von Modellen (huggingface.co) und – falls
+gewünscht – des GPU-Pakets (pypi.org).
