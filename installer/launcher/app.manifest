@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity version="2.0.0.0" processorArchitecture="amd64" name="dddddeerfs.Transkriptor.W01" type="win32"/>
-  <description>Transkriptor (W01 V2)</description>
+  <assemblyIdentity version="@VERSION@.0" processorArchitecture="amd64" name="@APP_ID@" type="win32"/>
+  <description>@NAME@</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>

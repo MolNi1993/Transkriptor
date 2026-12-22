@@ -4,8 +4,8 @@
 1 24 "app.manifest"
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 2,0,0,0
- PRODUCTVERSION 2,0,0,0
+ FILEVERSION @VERSION_RC@
+ PRODUCTVERSION @VERSION_RC@
  FILEOS 0x40004
  FILETYPE 0x1
 BEGIN
@@ -13,14 +13,14 @@ BEGIN
   BEGIN
     BLOCK "040704B0"
     BEGIN
-      VALUE "CompanyName", "dddddeerfs"
-      VALUE "FileDescription", "Transkriptor (W01 V2)"
-      VALUE "FileVersion", "2.0.0"
+      VALUE "CompanyName", "@PUBLISHER@"
+      VALUE "FileDescription", "@NAME@"
+      VALUE "FileVersion", "@VERSION@"
       VALUE "InternalName", "Transkriptor"
-      VALUE "LegalCopyright", "(c) 2026 dddddeerfs, MIT License"
+      VALUE "LegalCopyright", "(c) 2026 @PUBLISHER@, MIT License"
       VALUE "OriginalFilename", "Transkriptor.exe"
-      VALUE "ProductName", "Transkriptor (W01 V2)"
-      VALUE "ProductVersion", "2.0.0"
+      VALUE "ProductName", "@NAME@"
+      VALUE "ProductVersion", "@VERSION@"
     END
   END
   BLOCK "VarFileInfo"

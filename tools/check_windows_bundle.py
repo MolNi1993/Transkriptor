@@ -20,7 +20,7 @@ SYSTEM_DLLS = {
     "imm32.dll", "winmm.dll", "version.dll", "setupapi.dll", "dbghelp.dll", "dxgi.dll",
     "d3d11.dll", "d3d12.dll", "d3d9.dll", "shcore.dll", "comdlg32.dll", "netapi32.dll",
     "userenv.dll", "wtsapi32.dll", "authz.dll", "mpr.dll", "ucrtbase.dll", "ntdll.dll",
-    "shlwapi.dll", "rpcrt4.dll", "secur32.dll", "iphlpapi.dll", "winhttp.dll", "wininet.dll",
+    "shlwapi.dll", "dhcpcsvc.dll", "rpcrt4.dll", "secur32.dll", "iphlpapi.dll", "winhttp.dll", "wininet.dll",
     "dwrite.dll", "d2d1.dll", "comctl32.dll", "winspool.drv", "opengl32.dll", "msvcrt.dll",
     "mfplat.dll", "mf.dll", "mfreadwrite.dll", "mfuuid.dll", "strmiids.dll", "propsys.dll",
     "cfgmgr32.dll", "powrprof.dll", "wintrust.dll", "imagehlp.dll", "psapi.dll", "dnsapi.dll",
@@ -35,7 +35,7 @@ REQUIRED = ["Transkriptor.exe", "python/python.exe", "python/pythonw.exe", "pyth
             "models/diarization/segmentation.onnx", "models/diarization/embedding.onnx",
             "python/msvcp140.dll", "python/vcruntime140.dll", "python/vcruntime140_1.dll"]
 PACKAGES = ["transkriptor", "faster_whisper", "ctranslate2", "av", "onnxruntime", "numpy",
-            "huggingface_hub", "tokenizers", "sherpa_onnx", "PySide6", "shiboken6", "tqdm"]
+            "huggingface_hub", "tokenizers", "sherpa_onnx", "PySide6", "shiboken6", "tqdm", "cryptography", "segno"]
 STDLIB = ["json", "urllib/request.py", "hashlib.py", "zipfile/__init__.py", "tempfile.py",
           "subprocess.py", "ctypes/__init__.py", "ssl.py", "html/__init__.py", "dataclasses.py",
           "importlib/metadata/__init__.py", "sqlite3/__init__.py", "concurrent/futures/__init__.py"]

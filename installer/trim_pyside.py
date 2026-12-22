@@ -1,6 +1,6 @@
 """Entfernt aus PySide6 alles, was Transkriptor nicht braucht (QML, Designer, Werkzeuge ...).
 
-Behalten werden nur QtCore/QtGui/QtWidgets, die noetigen Qt-DLLs und vier Plugins.
+Behalten werden nur QtCore/QtGui/QtWidgets/QtNetwork, die noetigen Qt-DLLs und vier Plugins.
 Aufruf:  python installer/trim_pyside.py <site-packages>
 """
 
@@ -8,10 +8,10 @@ import os
 import shutil
 import sys
 
-KEEP_DLLS = {"qt6core.dll", "qt6gui.dll", "qt6widgets.dll", "pyside6.abi3.dll",
+KEEP_DLLS = {"qt6core.dll", "qt6gui.dll", "qt6widgets.dll", "qt6network.dll", "pyside6.abi3.dll",
              "msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll", "vcruntime140.dll",
              "vcruntime140_1.dll", "concrt140.dll"}
-KEEP_PYD = {"qtcore.pyd", "qtgui.pyd", "qtwidgets.pyd"}
+KEEP_PYD = {"qtcore.pyd", "qtgui.pyd", "qtwidgets.pyd", "qtnetwork.pyd"}
 KEEP_PLUGINS = {"platforms/qwindows.dll", "platforms/qoffscreen.dll",
                 "styles/qmodernwindowsstyle.dll", "imageformats/qico.dll"}
 KEEP_DIRS = {"plugins", "support"}

@@ -1,6 +1,7 @@
-# Technische Beschreibung – Transkriptor (W01 V2)
+# Technische Beschreibung – Transkriptor
 
-Version 2.0.0 · Herausgeber: dddddeerfs · App-ID `dddddeerfs.Transkriptor.W01` · Namensschema: „W01“ = Programm Nr. 1 der Reihe, „V2“ = Version 2.
+Version 3.0.0 · Herausgeber: MolNi1993 · Name, Ordner und Kennung der Ausgabe: `EDITION` in `src/transkriptor/__init__.py`.
+Der Fernzugriff ist in [FERNZUGRIFF.md](FERNZUGRIFF.md) beschrieben.
 
 ## 1. Architektur
 
@@ -8,7 +9,7 @@ Das Programm besteht aus drei Prozessarten:
 
 | Prozess | Start | Aufgabe |
 |---|---|---|
-| **Oberfläche** | `Transkriptor.exe` (C-Starter, lädt das eingebettete Python und führt `-m transkriptor` aus) | Fenster, Einstellungen, Auftragssteuerung, GPU-Paket-Download |
+| **Oberfläche** | `Transkriptor.exe` (C-Starter, lädt das eingebettete Python und führt `-m transkriptor` aus) | Fenster, Einstellungen, Warteschlange, Server für den Fernzugriff, GPU-Paket-Download |
 | **Arbeitsprozess** | `pythonw.exe -X utf8 -m transkriptor --worker <auftrag.json>` | Audio lesen, Whisper, Sprechererkennung, TXT/PDF schreiben |
 | **GPU-Prüfung** | `pythonw.exe -X utf8 -m transkriptor --gpu-probe` | prüft, ob Whisper mit CUDA wirklich rechnet |
 
@@ -27,6 +28,7 @@ sequenceDiagram
     W-->>UI: @@{"t":"log","key":"log_saved","args":{"path":"..."}}
     W-->>UI: @@{"t":"file_done","index":0,"outputs":[...]}
     W-->>UI: @@{"t":"done","ok":3,"total":3}
+    UI->>W: Pause = Prozess anhalten (NtSuspendProcess)
     UI->>W: Abbrechen = Prozess beenden
 ```
 
@@ -35,18 +37,20 @@ sequenceDiagram
 | Datei | Inhalt |
 |---|---|
 | `__main__.py` | Einstieg: Oberfläche, `--worker`, `--gpu-probe` |
-| `app.py` | Hauptfenster, Einstellungsdialog (eingeklappte Sprachliste, GPU, Speicherort), Steuerung der Prozesse |
+| `app.py` | Hauptfenster, Infobereich, Sprachauswahl beim ersten Start, Einstellungen (eingeklappte Sprachliste, GPU, Speicherort), nur eine Instanz |
+| `runner.py` | Warteschlange, Zustand je Datei, Start/Pause/Abbruch des Arbeitsprozesses |
+| `remote/`, `remote_dialog.py` | Fernzugriff: HTTPS-Server, Kopplung, Eingangsordner, Fenster mit QR-Code |
 | `worker.py` | Ablauf eines Auftrags, Fortschrittsgewichtung, Meldungen |
 | `engine.py` | Decoder, Modellverwaltung, Whisper, Sprechererkennung, Wort-Sprecher-Zuordnung |
 | `export.py` | TXT- und PDF-Ausgabe, eindeutige Dateinamen |
 | `gpu.py` | GPU-Paket (Download, SHA-256, Entpacken), DLL-Suchpfad, GPU-Prüfung |
-| `i18n.py` | 11 Oberflächensprachen, 122 Texte je Sprache, Sprachnamen, Zahlenformat |
+| `i18n.py` | 11 Oberflächensprachen, 173 Texte je Sprache, Sprachnamen, Schriften, Zahlenformat |
 | `settings.py` / `paths.py` | Einstellungen (JSON, atomar geschrieben), Speicherorte |
 
 ## 2. Ablauf je Datei
 
 ### 2.1 Audio lesen
-- PyAV (mit eingebautem FFmpeg) öffnet den Container, nimmt die erste Tonspur und rechnet mit
+- PyAV (mit FFmpeg, siehe Abschnitt 7) öffnet den Container, nimmt die erste Tonspur und rechnet mit
   `AudioResampler(format="s16", layout="mono", rate=16000)` um → float32 im Bereich −1 … 1.
 - Defekte Pakete (`InvalidDataError`) werden übersprungen; Fortschritt aus den Paket-Zeitstempeln.
 - Keine Tonspur / leere Spur → Meldung „keine lesbare Tonspur gefunden“, der Stapel läuft weiter.
@@ -66,7 +70,7 @@ sequenceDiagram
 - Sprache: fest (de/fr/en/lb) oder `None` = automatische Erkennung je Datei.
   Beim ZLS-Modell wird ohne Angabe automatisch `lb` verwendet.
 - Modelle (CTranslate2-Format) werden per `huggingface_hub.snapshot_download` in
-  `%LOCALAPPDATA%\Transkriptor (W01 V2)\models\<repo>` geladen; der Byte-Fortschritt wird über
+  `%LOCALAPPDATA%\<Datenordner>\models\<repo>` geladen; der Byte-Fortschritt wird über
   eine eigene `tqdm`-Klasse abgegriffen. Ist ein Modell vollständig vorhanden (`config.json`,
   `model.bin`, `tokenizer.json`, `vocabulary.*`), erfolgt kein Netzwerkzugriff.
 
@@ -110,7 +114,7 @@ Sprechererkennung 15 %, Rest Speichern. Meldungen höchstens alle 0,2 s.
 
 ## 3. Auftrag und Meldungen
 
-Auftragsdatei (`%LOCALAPPDATA%\Transkriptor (W01 V2)\jobs\job-<zeit>.json`, wird danach gelöscht):
+Auftragsdatei (`%LOCALAPPDATA%\<Datenordner>\jobs\job-<zeit>.json`, wird danach gelöscht):
 
 ```json
 {
@@ -151,7 +155,7 @@ Zeilen von stderr; lief er auf der GPU, wird die gespeicherte GPU-Prüfung verwo
 | cuDNN 9.29.0.40 | `nvidia_cudnn_cu12-9.29.0.40-py3-none-win_amd64.whl` | `69e3b98a…14ba97088` |
 
   Entpackt werden nur `nvidia/cublas/bin/*.dll` (ohne nvblas) und `nvidia/cudnn/bin/*.dll` nach
-  `%LOCALAPPDATA%\Transkriptor (W01 V2)\gpu`. Der Austausch erfolgt atomar über einen Zwischenordner.
+  `%LOCALAPPDATA%\<Datenordner>\gpu`. Der Austausch erfolgt atomar über einen Zwischenordner.
 - Vor dem Import von CTranslate2 wird der Ordner vorne in `PATH` eingetragen und per
   `os.add_dll_directory` registriert.
 - GPU-Prüfung: lädt das Modell `tiny` mit `float16` auf CUDA und transkribiert 3 s Rauschen
@@ -161,15 +165,18 @@ Zeilen von stderr; lief er auf der GPU, wird die gespeicherte GPU-Prüfung verwo
 
 ## 5. Oberflächensprachen
 
-- `i18n.py` enthält 122 Texte je Sprache für Deutsch, Englisch, Chinesisch (vereinfacht),
+- `i18n.py` enthält 173 Texte je Sprache für Deutsch, Englisch, Chinesisch (vereinfacht),
   Hindi, Spanisch, Französisch, Arabisch (Hocharabisch), Bengali, Portugiesisch (europäisch),
   Russisch und Urdu. Fehlende Texte fallen auf Englisch, dann Deutsch zurück.
-- Erster Start: `ui_language = "de"`. Umschaltung in den Einstellungen; die Sprachliste ist ein
+- Erster Start: Fenster zur Sprachauswahl (`EDITION["ask_language"]`, vorgewählt Englisch); seine Texte wechseln sofort mit der
+  Markierung. Spätere Umschaltung in den Einstellungen; die Sprachliste ist dort ein
   einklappbarer Bereich (`QToolButton` mit Pfeil), **standardmäßig eingeklappt**.
 - Die Liste zeigt jede Sprache in ihrer eigenen Schrift plus Namen in der aktuellen Sprache
   (z. B. „العربية الفصحى — Arabisch (Hocharabisch)“).
 - Umschaltung ohne Neustart: alle Texte und Auswahllisten werden neu gesetzt (die Auswahl bleibt
   erhalten); bei Arabisch/Urdu `Qt.RightToLeft` für die ganze Anwendung.
+- Für Chinesisch, Hindi und Bengali wird die passende Windows-Schrift gesetzt (`i18n.font_families`), sonst mischt Windows die Zeichen
+  aus mehreren Schriften.
 - Meldungsfenster nutzen eigene, übersetzte Schaltflächen.
 - Platzhalter werden geprüft: Der Oberflächentest sucht nach jeder Umschaltung nach offenen `{…}`.
 
@@ -177,12 +184,13 @@ Zeilen von stderr; lief er auf der GPU, wird die gespeicherte GPU-Prüfung verwo
 
 | Was | Wo |
 |---|---|
-| Programm | `%LOCALAPPDATA%\Programs\Transkriptor (W01 V2)` |
-| Einstellungen | `%APPDATA%\Transkriptor (W01 V2)\settings.json` |
-| Modelle, GPU-Paket, Aufträge | `%LOCALAPPDATA%\Transkriptor (W01 V2)\` |
+| Programm | `%LOCALAPPDATA%\Programs\<Programmordner>` |
+| Einstellungen | `%APPDATA%\<Datenordner>\settings.json` |
+| Modelle, GPU-Paket, Aufträge | `%LOCALAPPDATA%\<Datenordner>\` |
 
 `settings.json` enthält: `ui_language`, `rec_language`, `model`, `device`, `out_format`,
-`timestamps`, `diarize`, `num_speakers`, `out_dir`, `gpu_probe`, `window_geometry`.
+`timestamps`, `diarize`, `num_speakers`, `out_dir`, `gpu_probe`, `window_geometry`, `tray_on_close` und die Vorgaben des
+Fernzugriffs (`remote_*`).
 Für Tests lassen sich die Orte über `TRANSKRIPTOR_CONFIG_DIR` und `TRANSKRIPTOR_DATA_DIR` umlenken.
 
 ## 7. Windows-Build (`installer/build_windows.sh`)
@@ -193,33 +201,39 @@ Der Installer wird vollständig unter Linux erzeugt:
    `python312.zip`, `.`, `Lib\site-packages`, `..\app`, `import site`.
 2. **Pakete** mit `pip install --target … --platform win_amd64 --python-version 3.12 --only-binary=:all:`
    aus der fest gepinnten `requirements.txt`.
-3. **PySide6 verschlanken** (`installer/trim_pyside.py`): nur QtCore/QtGui/QtWidgets und die Plugins
+3. **FFmpeg tauschen:** Die PyAV-Wheels enthalten ein FFmpeg mit x264 und x265 (GPL). `installer/build_ffmpeg.sh` baut dieselbe
+   FFmpeg-Version (9.0.2) mit MinGW ohne GPL-Teile, ohne Netzwerk und ohne Video-Encoder; `installer/swap_ffmpeg.py` ersetzt die DLLs in
+   `av.libs`, schreibt die DLL-Namen in den PyAV-Modulen um und prüft, dass jede benötigte Funktion vorhanden ist. FFmpeg meldet danach die
+   Lizenz „LGPL version 2.1 or later“. Das Paket wird dadurch etwa 45 MB kleiner.
+4. **PySide6 verschlanken** (`installer/trim_pyside.py`): nur QtCore/QtGui/QtWidgets/QtNetwork und die Plugins
    `qwindows`, `qoffscreen`, `qmodernwindowsstyle`, `qico` (218 MB → ca. 40 MB).
-4. **MSVC-Laufzeit** (`msvcp140*.dll`, `concrt140.dll`, `vcruntime140_1.dll`) aus dem PySide6-Paket in den Python-Ordner.
-5. **Modelle der Sprechererkennung** mit fester Revision und SHA-256.
-6. **Starter** `Transkriptor.exe` (MinGW, C, ~80 KB, Symbol und Versionsinfo): setzt
+5. **MSVC-Laufzeit** (`msvcp140*.dll`, `concrt140.dll`, `vcruntime140_1.dll`) aus dem PySide6-Paket in den Python-Ordner.
+6. **Modelle der Sprechererkennung** mit fester Revision und SHA-256.
+7. **Starter** `Transkriptor.exe` (MinGW, C, ~80 KB, Symbol und Versionsinfo): setzt
    `TRANSKRIPTOR_HOME/PYTHON/PYTHONW`, registriert den Python-Ordner als DLL-Verzeichnis, lädt
    `python312.dll` und ruft `Py_Main(-X utf8 -m transkriptor …)` auf. Dadurch erscheint das Programm
    in Taskleiste und Task-Manager als „Transkriptor“. Python findet `python312._pth` neben der DLL.
-7. **NSIS-Installer** (Deutsch, LZMA solid): Benutzerinstallation ohne Adminrechte, Verknüpfungen,
+8. **NSIS-Installer** (Sprache nach Windows: Englisch, Deutsch, Französisch, Spanisch, Portugiesisch, Russisch, Chinesisch, Arabisch, Hindi; LZMA solid): Benutzerinstallation ohne Adminrechte, Verknüpfungen,
    Eintrag unter „Apps“. Die Deinstallation entfernt nur eigene Dateien (nie den Zielordner rekursiv)
    und fragt, ob Modelle/GPU-Paket/Einstellungen ebenfalls gelöscht werden sollen.
 
-Ergebnis: `dist/Transkriptor-W01-V2-Setup-2.0.0-x64.exe` (ca. 110 MB, installiert ca. 390 MB) plus `.sha256`.
+Ergebnis: `dist/<installer_name>.exe` (ca. 102 MB, installiert ca. 360 MB) plus `.sha256`.
 
 ## 8. Tests
 
-| Test | Werkzeug | Ergebnis (Stand 2.0.0) |
+| Test | Werkzeug | Ergebnis (3.0.0) |
 |---|---|---|
-| Testdateien | `tools/make_test_media.py` (Piper-Stimmen, zwei Sprecher im Dialog) | mp3, aac, mp4, mkv, webm, m4a, Video ohne Ton |
-| Formate | Arbeitsprozess, Modell `small`, Sprechererkennung | 5/5 Formate korrekt; Video ohne Ton gemeldet, Stapel lief weiter |
+| Oberfläche | `tools/gui_smoke_test.py`, Linux ohne Bildschirm | 74/74: Sprachauswahl beim ersten Start, eingeklappte Liste, 11 Sprachen umgeschaltet und gespeichert, Schreibrichtung, keine offenen Platzhalter, LB→ZLS, echter Lauf |
+| Fernzugriff | `tools/remote_test.py`, Linux und Windows 11 | 56/56: Kopplung, Rechte, Übertragung mit Unterbrechung, Warteschlange, Pause, Transkripte, Sperren |
+| Installiertes Programm | `tools/remote_exe_test.py`, Windows 11 | `tiny` auf der CPU und `large-v3` auf einer RTX 3090: Transkript plausibel, zwei Sprecher, PDF gültig |
+| Tonformate | Decoder des installierten Programms, Windows 11 | 24 Dateien: alle Formate der README, dazu AMR schmal- und breitbandig, AC-3, E-AC-3, DTS, ALAC, AV1- und HEVC-Videos |
+| Setup | Windows 11 | Installation, Update von Version 2 mit Übernahme der Daten, Setup bei laufendem Programm, Deinstallation |
+| Windows-Paket | `tools/check_windows_bundle.py` | 162 PE-Dateien x64, alle DLL-Abhängigkeiten auflösbar, Pflichtdateien vorhanden |
 | Sprechererkennung | deutscher Dialog (6 Beiträge), französischer Dialog (4 Beiträge) | 2 Sprecher, alle Beiträge richtig zugeordnet |
 | Sprachen | automatische Erkennung | DE 100 %, FR 100 %, EN 99 %; LB ohne ZLS-Modell als DE erkannt |
-| Luxemburgisch | ZLS-Modell, `language=lb` | Satz nahezu wortgenau (siehe README) |
-| Oberflächen-Schriften | TXT/PDF mit Oberfläche AR, ZH, HI | korrekt gesetzt, RTL im PDF |
-| Oberfläche | `tools/gui_smoke_test.py` | alle Prüfungen bestanden (Standard DE, eingeklappte Liste, 11 Sprachen umgeschaltet und gespeichert, RTL, keine offenen Platzhalter, LB→ZLS, echter Lauf) |
-| Windows-Paket | `tools/check_windows_bundle.py` | 177 PE-Dateien x64, alle DLL-Abhängigkeiten auflösbar, Pflichtdateien vorhanden |
-| Geschwindigkeit | `small`, CPU mit 2 Threads, mit Sprechererkennung | ca. 1,4–1,9 × Echtzeit (auf einem 12-Kern-Prozessor und mit GPU deutlich schneller) |
+| Geschwindigkeit | Aufnahme von 10:10 min, zwei Sprecher, Windows 11 | `large-v3` auf RTX 3090: 1:36 min (Transkription 44 s); `small` auf einem 12-Kern-Prozessor: 2:51 min (Transkription 2:00 min) |
 
-Nicht automatisiert geprüft: die Ausführung unter einem echten Windows 11 und mit einer echten
-NVIDIA-GPU (die Build-Umgebung hat weder Windows noch GPU).
+Die Testaufnahmen erzeugt `tools/make_test_media.py` mit synthetischen Stimmen (Piper).
+
+Nicht geprüft: Windows 10, der Download des GPU-Pakets aus dem Programm heraus (geprüft wurde mit vorhandenen CUDA-Bibliotheken), Verbindung
+über WLAN und Tailscale mit einem echten Handy (geprüft wurde im Android-Emulator).

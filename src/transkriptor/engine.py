@@ -44,8 +44,8 @@ DIAR_FILES = {
                        "ce2c5db3fb2c438f1d58de35577c951bc27ea0d41ef74968de4a480a1a59e39b"),
 }
 
-AUDIO_EXTS = {".mp3", ".aac", ".m4a", ".wav", ".flac", ".ogg", ".opus", ".wma"}
-VIDEO_EXTS = {".mp4", ".mkv", ".webm", ".mov", ".avi", ".m4v", ".ts"}
+AUDIO_EXTS = {".mp3", ".aac", ".m4a", ".wav", ".flac", ".ogg", ".oga", ".opus", ".wma", ".amr"}
+VIDEO_EXTS = {".mp4", ".mkv", ".webm", ".mov", ".avi", ".m4v", ".ts", ".3gp"}
 SUPPORTED_EXTS = AUDIO_EXTS | VIDEO_EXTS
 
 
@@ -127,13 +127,34 @@ def model_is_complete(path: str) -> bool:
     return {"config.json", "model.bin", "tokenizer.json"} <= names and has_vocab
 
 
+def cached_model_path(name: str) -> Optional[str]:
+    """Modell im gemeinsamen Hugging-Face-Zwischenspeicher (z. B. von einem anderen Programm geladen)."""
+    root = os.environ.get("HF_HUB_CACHE") or os.path.join(
+        os.environ.get("HF_HOME") or os.path.join(os.path.expanduser("~"), ".cache", "huggingface"), "hub")
+    repo = os.path.join(root, "models--" + MODEL_REPOS[name].replace("/", "--"))
+    try:
+        with open(os.path.join(repo, "refs", "main"), encoding="ascii") as fh:
+            path = os.path.join(repo, "snapshots", fh.read().strip())
+        size = os.path.getsize(os.path.join(path, "model.bin"))
+    except (OSError, ValueError):
+        return None
+    # unvollstaendige Downloads haben keine oder eine viel zu kleine model.bin
+    return path if model_is_complete(path) and size > MODEL_SIZES_MB[name] * 700_000 else None
+
+
+def installed_model(name: str, models_root: str) -> Optional[str]:
+    path = model_path(models_root, name)
+    return path if model_is_complete(path) else cached_model_path(name)
+
+
 def ensure_model(name: str, models_root: str, progress: Callable[[float], None]) -> str:
     """Laedt das Modell bei Bedarf herunter (danach offline nutzbar) und gibt den Pfad zurueck."""
     if name not in MODEL_REPOS:
         raise ValueError(f"unknown model: {name}")
+    found = installed_model(name, models_root)
+    if found:
+        return found
     path = model_path(models_root, name)
-    if model_is_complete(path):
-        return path
     hf_environment()
     from huggingface_hub import snapshot_download
     snapshot_download(MODEL_REPOS[name], local_dir=path, allow_patterns=MODEL_FILES,

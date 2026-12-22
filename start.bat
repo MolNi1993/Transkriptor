@@ -1,5 +1,5 @@
 @echo off
-REM Transkriptor (W01 V2) aus dem Quellcode starten (vorher install.bat ausfuehren)
+REM Transkriptor aus dem Quellcode starten (vorher install.bat ausfuehren)
 setlocal
 cd /d "%~dp0"
 if not exist ".venv\Scripts\pythonw.exe" (

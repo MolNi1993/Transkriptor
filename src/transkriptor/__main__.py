@@ -5,6 +5,9 @@ import sys
 
 def main() -> int:
     args = sys.argv[1:]
+    if not (args and args[0] in ("--worker", "--gpu-probe")):
+        from .paths import migrate_legacy
+        migrate_legacy()  # vor dem ersten Zugriff auf Einstellungen und Modelle
     if args and args[0] == "--worker":
         from .worker import main as worker_main
         return worker_main(args[1])

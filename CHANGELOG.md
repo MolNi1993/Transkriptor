@@ -1,36 +1,49 @@
-# Änderungen
+# Changelog
 
-## 2.0.0 – Transkriptor (W01 V2) – 2026-12-09
+**English** · [Deutsch](CHANGELOG.de.md)
 
-### Neu
-- **Sprache der Benutzeroberfläche** in den Einstellungen: Deutsch (Standard bei Installation),
-  Englisch, Mandarin (vereinfachtes Chinesisch), Hindi, Spanisch, Französisch, Arabisch (Hocharabisch),
-  Bengali, Portugiesisch, Russisch, Urdu. Die Sprachliste ist standardmäßig eingeklappt; die Umschaltung
-  wirkt sofort und wird gespeichert. Arabisch und Urdu werden von rechts nach links dargestellt.
-- Neuer Name: **Transkriptor (W01 V2)**.
-- **Windows-Installer** (keine Python- oder FFmpeg-Installation mehr nötig), Benutzerinstallation ohne Adminrechte.
-- Neue Oberfläche auf Basis von Qt (PySide6): Ziehen-und-Ablegen, Status je Datei, „Zielordner öffnen“, Tastenkürzel.
-- **Sprechererkennung ohne Hugging-Face-Konto und ohne Token** (sherpa-onnx; Modelle im Installer enthalten),
-  läuft auf der CPU; Anzahl der Sprecher automatisch oder fest; Zuordnung auf Wortebene.
-- **Luxemburgisch:** Modell des Zenter fir d'Lëtzebuerger Sprooch (ZLS), wird bei „Luxemburgisch“ automatisch gewählt.
-- Modell **large-v3-turbo**.
-- **GPU-Paket** (cuBLAS 12, cuDNN 9) per Knopfdruck, GPU-Prüfung in eigenem Prozess, Batched Inference auf der GPU.
-- Fortschritt beim Modell-Download in Prozent.
+## 3.0.0 – 2026-12-22
 
-### Geändert
-- Audio wird direkt über PyAV gelesen – **FFmpeg muss nicht mehr installiert werden**.
-- PDF-Ausgabe über Qt: alle Schriftsysteme, eingebettete Schriften, Seitenzahlen, keine Ligaturen.
-- Vorhandene Ausgabedateien werden nie überschrieben („Name (2).txt“).
-- Whisper-Abschnitte, die mitten im Satz getrennt wurden, werden zusammengeführt.
-- Transkription läuft in einem eigenen Arbeitsprozess: „Abbrechen“ wirkt sofort, Abstürze nativer
-  Bibliotheken beenden nicht mehr das Hauptfenster, eine fehlerhafte Datei bricht den Stapel nicht ab.
-- Keine Protokolldateien, keine Telemetrie; personenbezogene Angaben aus Quellcode und Dokumentation entfernt.
+### New
+- **Remote control from your phone:** the Android app [Transkriptor Remote](https://github.com/MolNi1993/Transkriptor-Remote) sends recordings to
+  the PC, controls the transcription and shows the finished texts. At home directly over Wi-Fi, on the go over Tailscale. Turned off by
+  default; turn it on and pair by QR code under *Settings → Remote access (Android)*. Details: [docs/REMOTE-ACCESS.md](docs/REMOTE-ACCESS.md).
+- **Language selection on first start.** The setup follows the language of Windows (9 languages).
+- **Pause** and resume.
+- Every file has its own state: "Start transcription" only processes what is not finished yet.
+- Icon in the notification area, start with Windows, protection against sleep mode.
+- Starting the program a second time brings the running window to the front and hands over its files.
+- Models that another program has already downloaded through Hugging Face are reused.
+- More formats: amr, oga, 3gp.
 
-### Behoben
-- Der Hintergrund-Thread überschrieb die interne Methode `Thread._stop` (V1).
-- Unsichere temporäre Dateien (`tempfile.mktemp`) ersetzt.
-- Inkompatibilität von `faster_whisper.decode_audio` mit PyAV 19 umgangen (eigener Decoder).
-- Größenangabe für large-v3 korrigiert (ca. 3,1 GB statt 1,5 GB).
+### Changed
+- The program is now simply called "Transkriptor". Settings, models and the GPU package of version 2 are taken over on first start; the installer
+  removes version 2.
+- Spoken language after installation: detect automatically.
+- The height of the window follows font and scaling (the file list used to cover the buttons).
 
-## 1.0 – Transkriptor (W01 V1) – 2026-09-24
-- Erste Version: Tkinter-Oberfläche, faster-whisper, TXT/PDF, Zeitstempel, optionale Sprechererkennung mit pyannote.
+### Fixed
+- **License of the bundled FFmpeg:** version 2.0.0 shipped the FFmpeg of the PyAV packages, which contains x264 and x265 (GPL), while the notices
+  said LGPL. Version 3 contains its own FFmpeg build without GPL parts, with source and correct notices.
+- Chinese, Hindi and Bengali use one matching Windows font instead of a mix of several; Chinese also in PDF files.
+- Dark Windows theme: the heading of the open language list is readable, and PDF files keep their separator line.
+
+## 2.0.0 – 2026-12-09
+
+### New
+- **User interface in 11 languages**; Arabic and Urdu run right-to-left.
+- **Windows installer** without admin rights; Python and FFmpeg no longer have to be installed.
+- New user interface based on Qt: drag and drop, status per file, keyboard shortcuts.
+- **Speaker detection without an account or access token**, automatic or fixed number of speakers, assigned word by word.
+- **Luxembourgish:** model of the Zenter fir d'Lëtzebuerger Sprooch (ZLS), chosen automatically.
+- Model **large-v3-turbo**.
+- **GPU package** at the click of a button, GPU test in its own process, batched inference on the GPU.
+- PDF output for all scripts, with embedded fonts and page numbers.
+
+### Changed
+- Existing output files are never overwritten.
+- The transcription runs in its own process: cancel works at once, a broken file does not stop the batch.
+- No log files, no telemetry.
+
+## 1.0 – 2026-09-24
+- First version: audio and video to TXT and PDF, timestamps, optional speaker detection. Not published on GitHub.

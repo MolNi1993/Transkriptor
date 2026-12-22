@@ -1,10 +1,11 @@
-Transkriptor (W01 V2) – Kurzanleitung
+@NAME@ – Kurzanleitung
 ======================================
 
 Transkribiert Audio- und Videodateien lokal auf diesem Computer (ohne Cloud) und
 speichert das Ergebnis als Text (.txt) und/oder PDF.
 
-Formate:   mp3, aac, m4a, wav, flac, ogg, opus, wma, mp4, mkv, webm, mov, avi, m4v, ts
+Formate:   mp3, aac, m4a, wav, flac, ogg, opus, wma, amr, mp4, mkv, webm, mov, avi, m4v,
+           ts, 3gp
 Sprachen:  Deutsch, Französisch, Englisch, Luxemburgisch, automatische Erkennung
 
 So geht's
@@ -24,13 +25,24 @@ Gut zu wissen
 - NVIDIA-Grafikkarte: Einstellungen → GPU-Beschleunigung → „GPU-Paket
   herunterladen“ (einmalig ca. 1,3 GB). Danach „Rechenwerk: Automatisch“.
 - Sprache der Oberfläche: Einstellungen → „Sprache der Benutzeroberfläche“
-  (11 Sprachen, Standard Deutsch).
+  (11 Sprachen).
+
+Vom Handy aus (Android-App „@REMOTE@“)
+-------------------------------------------------------
+1. Einstellungen → Fernzugriff (Android) … → „Fernzugriff einschalten“.
+2. „Windows-Firewall freigeben“ klicken und die Windows-Abfrage bestätigen.
+3. „QR-Code anzeigen“ und den Code in der App scannen.
+Zu Hause läuft die Verbindung direkt über WLAN, unterwegs über Tailscale (auf PC und
+Handy mit demselben Konto). Der PC muss an sein und das Programm laufen; dafür gibt es
+im selben Fenster „Mit Windows starten“ und „Energiesparmodus verhindern“.
+Texte zu Aufnahmen vom Handy landen in Dokumente\Transkriptor, solange kein Zielordner
+eingestellt ist. Die gesendeten Aufnahmen löscht das Programm beim nächsten Start.
 
 Speicherorte
 ------------
-Einstellungen:  %APPDATA%\Transkriptor (W01 V2)\settings.json
-Modelle, GPU:   %LOCALAPPDATA%\Transkriptor (W01 V2)\
+Einstellungen:  %APPDATA%\@DATADIR@\settings.json
+Modelle, GPU:   %LOCALAPPDATA%\@DATADIR@\
 
 Das Programm speichert keine Protokolldateien und sendet keine Daten. Es
 verbindet sich nur zum Herunterladen von Modellen (huggingface.co) und – falls
-gewünscht – des GPU-Pakets (pypi.org).
+gewünscht – des GPU-Pakets (pypi.org). Der Fernzugriff ist ab Werk ausgeschaltet.

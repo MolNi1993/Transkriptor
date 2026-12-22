@@ -1,5 +1,5 @@
 /*
- * Transkriptor.exe – Starter fuer Transkriptor (W01 V2)
+ * Transkriptor.exe – Starter fuer Transkriptor
  *
  * Laedt das mitgelieferte Python (python\python312.dll) in diesen Prozess und
  * fuehrt "python -X utf8 -m transkriptor [Dateien ...]" aus. Dadurch erscheint
@@ -16,14 +16,15 @@
 
 typedef int (__cdecl *PyMainW)(int, wchar_t **);
 
-#define TITLE L"Transkriptor (W01 V2)"
+#define TITLE L"@NAME@"
 #define BUF 32768
 
 static wchar_t exe_path[BUF], base_dir[BUF], py_dir[BUF], py_dll[BUF], py_exe[BUF], pyw_exe[BUF];
 
-static int fail(const wchar_t *text)
+static int fail(const wchar_t *de, const wchar_t *en)
 {
-    wchar_t msg[BUF];
+    static wchar_t msg[BUF];
+    const wchar_t *text = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_GERMAN ? de : en;
     swprintf(msg, BUF, L"%ls\n\n%ls", text, py_dll);
     MessageBoxW(NULL, msg, TITLE, MB_OK | MB_ICONERROR);
     return 1;
@@ -35,7 +36,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmd, int show)
 
     DWORD n = GetModuleFileNameW(NULL, exe_path, BUF);
     if (n == 0 || n >= BUF)
-        return fail(L"Programmpfad konnte nicht ermittelt werden.");
+        return fail(L"Programmpfad konnte nicht ermittelt werden.", L"The program path could not be determined.");
     wcscpy(base_dir, exe_path);
     wchar_t *slash = wcsrchr(base_dir, L'\\');
     if (slash)
@@ -57,10 +58,11 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmd, int show)
 
     HMODULE py = LoadLibraryExW(py_dll, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
     if (!py)
-        return fail(L"Python konnte nicht geladen werden. Bitte das Programm neu installieren.");
+        return fail(L"Python konnte nicht geladen werden. Bitte das Programm neu installieren.",
+                    L"Python could not be loaded. Please reinstall the program.");
     PyMainW py_main = (PyMainW)(void *)GetProcAddress(py, "Py_Main");
     if (!py_main)
-        return fail(L"Py_Main wurde nicht gefunden.");
+        return fail(L"Py_Main wurde nicht gefunden.", L"Py_Main was not found.");
 
     int argc = 0;
     wchar_t **argv = CommandLineToArgvW(GetCommandLineW(), &argc);
@@ -68,7 +70,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmd, int show)
     int total = 5 + extra;
     wchar_t **args = (wchar_t **)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(wchar_t *) * (total + 1));
     if (!args)
-        return fail(L"Zu wenig Arbeitsspeicher.");
+        return fail(L"Zu wenig Arbeitsspeicher.", L"Not enough memory.");
     args[0] = exe_path;
     args[1] = L"-X";
     args[2] = L"utf8";

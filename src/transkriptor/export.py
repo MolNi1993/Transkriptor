@@ -14,7 +14,7 @@ from typing import List, Optional
 
 from . import APP_DISPLAY_NAME
 from .engine import Line, fmt_ts
-from .i18n import recording_language_name, tr
+from .i18n import font_families, recording_language_name, tr
 
 PARAGRAPH_PAUSE = 2.0  # Sekunden Pause, ab der ein neuer Absatz beginnt
 
@@ -126,10 +126,12 @@ def _ensure_qt():
     return app
 
 
-def _font_family() -> str:
+def _font_family(lang: str) -> str:
     from PySide6.QtGui import QFontDatabase
     families = set(QFontDatabase.families())
-    for name in ("Segoe UI", "Noto Sans", "DejaVu Sans", "Arial"):
+    # Nirmala UI (Hindi, Bengali) ist eine Schriftsammlung, aus der Qt immer den fetten Schnitt einbettet: dort bleibt Segoe UI
+    own = font_families(lang) if lang == "zh" else []
+    for name in (*own, "Segoe UI", "Noto Sans", "DejaVu Sans", "Arial"):
         if name in families:
             return name
     return ""
@@ -142,7 +144,7 @@ def build_html(t: Transcript, lang: str) -> str:
     parts = [f'<p style="font-size:15pt; font-weight:600; margin:0 0 6px 0;">{esc(title)}</p>']
     for k, v, c in rows:
         parts.append(f'<p style="font-size:9pt; color:#555555; margin:0;">{esc(k)}{esc(c)}{esc(v)}</p>')
-    parts.append('<hr/>')
+    parts.append('<hr style="background-color:#555555;"/>')   # sonst im dunklen Windows-Design unsichtbar
     for par in body_paragraphs(t, lang):
         lines = []
         for ts, spk, text in par:
@@ -171,7 +173,7 @@ def write_pdf(t: Transcript, path: str, lang: str) -> str:
     writer.setCreator(APP_DISPLAY_NAME)
 
     doc = QTextDocument()
-    family = _font_family()
+    family = _font_family(lang)
     font = QFont(family, 10) if family else QFont()
     font.setPointSize(10)
     try:  # keine Ligaturen: kopierter Text enthaelt "fi" statt "ﬁ"

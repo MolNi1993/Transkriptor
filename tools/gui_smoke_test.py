@@ -1,6 +1,6 @@
 """Automatischer Oberflaechentest (ohne Bildschirm, QT_QPA_PLATFORM=offscreen).
 
-Prueft: Standardsprache Deutsch, eingeklappte Sprachliste, Live-Umschaltung aller
+Prueft: Sprachauswahl beim ersten Start, eingeklappte Sprachliste, Live-Umschaltung aller
 11 Sprachen inkl. Rechts-nach-links, Speicherung der Wahl, und einen echten
 Transkriptionslauf ueber den Arbeitsprozess.
 
@@ -21,8 +21,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 from PySide6.QtCore import QEventLoop, Qt, QTimer  # noqa: E402
 from PySide6.QtWidgets import QAbstractButton, QApplication, QComboBox, QGroupBox, QLabel  # noqa: E402
 
-from transkriptor import i18n, settings  # noqa: E402
-from transkriptor.app import MainWindow  # noqa: E402
+from transkriptor import EDITION, i18n, settings  # noqa: E402
+from transkriptor.app import LanguageDialog, MainWindow  # noqa: E402
 
 results = []
 
@@ -50,12 +50,25 @@ def main():
     model = sys.argv[2] if len(sys.argv) > 2 else "tiny"
     app = QApplication(sys.argv[:1])
     cfg = settings.load()
-    check("Erststart: Oberflaeche Deutsch", cfg["ui_language"] == "de")
+    default = EDITION["default_language"]
+    check("Erststart: vorgewaehlte Sprache", cfg["ui_language"] == default)
+    first = LanguageDialog(default)
+    first.show()
+    app.processEvents()
+    check("Erststart: 11 Sprachen, Vorwahl oben", first.list.count() == 11 and first.code() == default)
+    seen = []
+    for row in range(first.list.count()):
+        first.list.setCurrentRow(row)
+        code = first.code()
+        seen.append(first.title.text() == i18n.tr("first_title", code) and first.button.text() == i18n.tr("first_next", code)
+                    and (first.layoutDirection() == Qt.LayoutDirection.RightToLeft) == i18n.is_rtl(code))
+    check("Erststart: Texte folgen der Markierung", all(seen))
+    first.close()
     i18n.set_language(cfg["ui_language"])
     win = MainWindow(cfg)
     win.show()
-    check("Fenstertitel", win.windowTitle() == "Transkriptor (W01 V2)")
-    check("Startknopf deutsch", win.btn_start.text() == "Transkription starten")
+    check("Fenstertitel", win.windowTitle() == EDITION["name"])
+    check("Startknopf in der vorgewaehlten Sprache", win.btn_start.text() == i18n.tr("btn_start", default))
 
     win.open_settings()
     dlg = win.settings_dialog

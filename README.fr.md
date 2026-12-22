@@ -1,270 +1,290 @@
 <p align="center">
-  <img src="src/transkriptor/assets/icon-512.png" width="112" alt="Icône de Transkriptor">
+  <img src="docs/icon.png" width="112" alt="Icône de Transkriptor">
 </p>
 
-<h1 align="center">Transkriptor (W01 V2)</h1>
+<h1 align="center">Transkriptor</h1>
 
 <p align="center">
-  Transformer des fichiers audio et vidéo en texte, localement – avec horodatages,<br>
-  reconnaissance des locuteurs et sortie TXT ou PDF. Pour Windows 11 (64 bits), sans cloud.
+  <b>Convertir l’audio et la vidéo en texte – en local sous Windows 11, avec Whisper sur le CPU ou un GPU NVIDIA</b><br>
+  horodatages · reconnaissance des locuteurs · TXT et PDF · luxembourgeois · 11 langues d’interface · télécommande Android · sans cloud
 </p>
 
 <p align="center">
-  <img alt="Windows 11" src="https://img.shields.io/badge/Windows%2011-64--bit-0078D4">
-  <img alt="Version" src="https://img.shields.io/badge/Version-2.0.0-5b4bdb">
-  <img alt="Licence" src="https://img.shields.io/badge/Licence-MIT-2ea44f">
-  <img alt="Python" src="https://img.shields.io/badge/Python-3.12-3776AB">
+  <a href="LICENSE"><img alt="Licence : MIT" src="https://img.shields.io/badge/License-MIT-blue"></a>
+  <img alt="Windows 11 x64" src="https://img.shields.io/badge/Windows-11%20x64-0078D4">
+  <a href="../../releases/latest"><img alt="Version 3.0.0" src="https://img.shields.io/badge/Version-3.0.0-success"></a>
+  <img alt="Internet : téléchargement des modèles uniquement" src="https://img.shields.io/badge/Internet-model%20download%20only-lightgrey">
 </p>
 
-<p align="center"><a href="README.md">English</a> · <a href="README.de.md">Deutsch</a> · <b>Français</b> · <a href="README.ru.md">Русский</a> · <a href="README.zh.md">中文</a> · <a href="README.hi.md">हिन्दी</a></p>
+<p align="center">
+  <a href="README.md">English</a> ·
+  <b>Français</b> ·
+  <a href="README.de.md">Deutsch</a> ·
+  <a href="README.ru.md">Русский</a> ·
+  <a href="README.zh.md">中文</a> ·
+  <a href="README.hi.md">हिन्दी</a>
+</p>
 
-![Fenêtre principale après une transcription](docs/images/fr/main.png)
+---
+
+Transkriptor transforme des enregistrements en texte : réunions, entretiens, cours, notes vocales, vidéos. Tout est calculé **sur votre propre
+ordinateur**. Il n’y a ni cloud, ni compte, ni télémétrie. Internet ne sert qu’à télécharger une fois un modèle de reconnaissance.
+
+Le résultat est un fichier TXT ou PDF, avec au choix des horodatages et des locuteurs séparés. La présentation simple du fichier TXT se prête bien
+à un traitement ultérieur, par exemple avec un assistant IA.
+
+**Téléchargement :** le programme d’installation se trouve sur la [page des versions](../../releases/latest). Nécessite Windows 11 (64 bits) ; un GPU NVIDIA est facultatif.
+
+## Captures d’écran
+
+![Fenêtre principale après un lot](docs/images/fr/main.png)
+
+| Transcription en cours | Sortie PDF |
+|---|---|
+| ![Transcription en cours](docs/images/fr/running.png) | ![Sortie PDF](docs/images/fr/pdf.png) |
+
+| Accès à distance depuis le téléphone | Choix de la langue au premier démarrage |
+|---|---|
+| ![Accès à distance depuis le téléphone](docs/images/fr/remote.png) | ![Choix de la langue au premier démarrage](docs/images/fr/first-start.png) |
+
+| Paramètres | Paramètres : liste des langues |
+|---|---|
+| ![Paramètres](docs/images/fr/settings.png) | ![Paramètres : liste des langues](docs/images/fr/settings-languages.png) |
+
+> `tools/screenshots.py` crée ces images sous Windows 11 directement à partir de l’interface, avec des fichiers, chemins, heures et adresses
+> inventés.
 
 ## Sommaire
 
 - [Fonctionnalités](#fonctionnalités)
+- [Vitesse](#vitesse)
 - [Installation](#installation)
 - [Utilisation](#utilisation)
-- [Langue de l’interface](#langue-de-linterface)
 - [Langues parlées et modèles](#langues-parlées-et-modèles)
 - [Sortie](#sortie)
-- [Accélération GPU (NVIDIA)](#accélération-gpu-nvidia)
+- [Accélération GPU](#accélération-gpu)
+- [Télécommande depuis le téléphone](#télécommande-depuis-le-téléphone)
 - [Confidentialité](#confidentialité)
 - [Technique](#technique)
-- [Lancer depuis le code source et compiler](#lancer-depuis-le-code-source-et-compiler)
+- [Compiler depuis les sources](#compiler-depuis-les-sources)
+- [Structure du projet](#structure-du-projet)
+- [Licence et composants tiers](#licence-et-composants-tiers)
 - [Limites connues](#limites-connues)
-- [Licence](#licence)
 
 ## Fonctionnalités
 
-- **Formats :** mp3, aac, m4a, wav, flac, ogg, opus, wma ainsi que mp4, mkv, webm, mov, avi, m4v, ts – sans installation séparée de FFmpeg
+- **Entrée :** mp3, aac, m4a, wav, flac, ogg, opus, wma, amr et mp4, mkv, webm, mov, avi, m4v, ts, 3gp ; fichiers seuls, dossiers entiers, glisser-déposer
 - **Langues parlées :** allemand, français, anglais, luxembourgeois et détection automatique
-- **Luxembourgeois avec un modèle dédié :** le modèle Whisper affiné par le *Zenter fir d'Lëtzebuerger Sprooch* (ZLS) est choisi automatiquement pour le luxembourgeois
-- **Horodatages** `[HH:MM:SS]` par segment (désactivables)
-- **Reconnaissance des locuteurs** (« Locuteur 1 », « Locuteur 2 » …) – hors ligne sur le CPU, sans compte ni jeton d’accès ; nombre de locuteurs automatique ou fixe (2 à 10)
-- **Sortie TXT, PDF ou les deux** ; les fichiers existants ne sont jamais écrasés
-- **Barre de progression**, état par fichier, journal, traitement par lots d’un nombre quelconque de fichiers, glisser-déposer (y compris des dossiers entiers)
-- **11 langues d’interface**, allemand par défaut, modifiables dans les paramètres ; arabe et ourdou de droite à gauche
-- **CPU ou GPU NVIDIA** (p. ex. RTX 3090) : paquet GPU en un clic, test automatique, repli sur le CPU
-- **Robuste :** la transcription tourne dans un processus séparé ; « Annuler » agit immédiatement, un fichier défectueux n’interrompt jamais le lot
-- **Hors ligne après le premier téléchargement d’un modèle**, sans télémétrie, sans fichiers journaux
+- **Luxembourgeois avec son propre modèle,** celui du *Zenter fir d'Lëtzebuerger Sprooch* (ZLS), choisi automatiquement
+- **Horodatages** `[HH:MM:SS]` par segment, facultatifs
+- **Reconnaissance des locuteurs** (« Locuteur 1 », « Locuteur 2 » …) sans compte ni jeton d’accès ; nombre de locuteurs automatique ou fixe (2 à 10)
+- **Sortie** en TXT, PDF ou les deux ; les fichiers existants ne sont jamais écrasés
+- **File d’attente :** un état par fichier, pause et reprise, annulation ; un fichier défectueux n’arrête pas les autres
+- **CPU ou GPU NVIDIA :** paquet GPU en un clic, test automatique, repli sur le CPU
+- **Télécommande :** envoyer des enregistrements depuis un téléphone Android et y lire les textes terminés
+- **11 langues d’interface,** à choisir au premier démarrage ; arabe et ourdou de droite à gauche
+- **Hors ligne** après le premier téléchargement d’un modèle, sans fichiers journaux
+
+## Vitesse
+
+Mesures avec le programme installé sous Windows 11 : un enregistrement de 10 minutes et 10 secondes, deux locuteurs, horodatages et reconnaissance
+des locuteurs activés.
+
+| Modèle et matériel | Durée totale | dont transcription |
+|---|---|---|
+| `large-v3` sur une NVIDIA GeForce RTX 3090 | 1 min 36 s | 44 s |
+| `small` sur un processeur à 12 cœurs, sans GPU | 2 min 51 s | 2 min |
+
+Le chargement du modèle ajoute quelques secondes par lancement. La reconnaissance des locuteurs est toujours calculée sur le CPU.
 
 ## Installation
 
-1. Télécharger `Transkriptor-W01-V2-Setup-2.0.0-x64.exe` dans les [**Releases**](https://github.com/MolNi1993/Transkriptor/releases).
-2. Le lancer. L’installation se fait **pour l’utilisateur actuel, sans droits d’administrateur**, dans
-   `%LOCALAPPDATA%\Programs\Transkriptor (W01 V2)` – avec raccourcis dans le menu Démarrer et sur le bureau.
-3. Le programme d’installation n’est pas signé. Windows SmartScreen peut donc afficher
-   « Windows a protégé votre ordinateur » au premier lancement → **Informations complémentaires → Exécuter quand même**.
-   La somme de contrôle SHA-256 est publiée à côté du fichier.
+1. Télécharger **`Transkriptor-v3.0.0-Setup.exe`** sur la [page des versions](../../releases/latest) et le lancer.
+2. L’installation se fait pour l’utilisateur actuel, sans droits d’administrateur, dans `%LOCALAPPDATA%\Programs\Transkriptor`, avec des
+   raccourcis dans le menu Démarrer et sur le bureau. Le programme d’installation suit la langue de Windows (9 langues, sinon l’anglais).
+3. Au premier démarrage, choisir la langue de l’interface.
 
-Python, FFmpeg ou d’autres programmes ne sont **pas** nécessaires – tout est inclus dans le
-programme d’installation (env. 110 Mo). Les modèles Whisper sont téléchargés automatiquement à la
-première utilisation.
+Python, FFmpeg et tout le reste sont inclus. Le programme d’installation n’est pas signé : Windows SmartScreen peut donc afficher « Windows a
+protégé votre ordinateur » : *Informations complémentaires → Exécuter quand même*. Les sommes de contrôle SHA-256 se trouvent dans
+`SHA256SUMS.txt`, joint à la version.
 
-Désinstallation via *Paramètres → Applications* ou `Deinstallieren.exe`. Le programme demande si
-les modèles, le paquet GPU et les paramètres doivent aussi être supprimés.
+**Mise à jour depuis la version 2 :** le programme d’installation supprime la version 2. Les paramètres, les modèles et le paquet GPU sont repris
+au premier démarrage.
+
+Désinstallation sous *Paramètres Windows → Applications*. Le programme demande si les modèles et les paramètres doivent aussi être supprimés.
 
 ## Utilisation
 
-1. Glisser des fichiers dans la fenêtre ou cliquer sur **Ajouter …** (Ctrl+O).
-2. Choisir la **langue de l’enregistrement**, le **modèle**, le **processeur** et la **sortie** ;
-   activer au besoin les **horodatages** et la **reconnaissance des locuteurs**.
-3. Choisir éventuellement un **dossier de destination** (vide = à côté du fichier d’origine).
-4. **Lancer la transcription.** La barre de progression et le journal montrent l’avancement, une coche marque les fichiers terminés.
-5. **Ouvrir le dossier de destination** affiche les résultats.
+1. Glisser des fichiers dans la fenêtre ou cliquer sur **Ajouter …**.
+2. Choisir la langue de l’enregistrement, le modèle et la sortie ; activer au besoin les horodatages et la reconnaissance des locuteurs.
+3. Choisir un dossier de destination ou laisser le champ vide pour enregistrer à côté des fichiers d’origine.
+4. Cliquer sur **Lancer la transcription**. La barre de progression et le journal montrent l’avancement ; une coche marque les fichiers terminés.
 
-Les dernières options choisies sont mémorisées.
-
-## Langue de l’interface
-
-Dans **Paramètres → Langue de l’interface**. Après l’installation, l’interface est en **allemand**.
-La liste des langues disponibles est **repliée par défaut** et s’ouvre d’un clic sur son titre.
-Le changement s’applique immédiatement – sans redémarrage – et est enregistré.
-
-| repliée (par défaut) | dépliée |
-|---|---|
-| ![Paramètres, liste des langues repliée](docs/images/fr/settings.png) | ![Paramètres, liste des langues dépliée](docs/images/fr/settings-languages.png) |
-
-Disponibles : **allemand** (par défaut), anglais, mandarin (chinois simplifié), hindi, espagnol,
-français, arabe (standard), bengali, portugais, russe et ourdou. Chaque langue apparaît dans sa
-propre écriture, suivie de son nom dans la langue actuellement choisie. En arabe et en ourdou,
-toute la fenêtre est inversée (de droite à gauche) :
-
-![Interface en arabe (de droite à gauche)](docs/images/shared/main-ar.png)
-
-La langue de l’interface détermine aussi les libellés dans les fichiers TXT et PDF (« Locuteur 1 »,
-« Speaker 1 », « Sprecher 1 » …). Le texte transcrit reste dans la langue de l’enregistrement.
+Les dernières options choisies sont mémorisées. La langue de l’interface se change à tout moment sous *Paramètres → Langue de l’interface*, avec
+effet immédiat. Elle détermine aussi les libellés de la sortie (« Locuteur 1 », « Speaker 1 » …) ; le texte transcrit reste dans la langue de
+l’enregistrement.
 
 ## Langues parlées et modèles
 
-| Modèle | Taille | Recommandé pour |
+| Modèle | Taille | Adapté pour |
 |---|---|---|
-| `large-v3` | 3,1 Go | meilleure qualité – avec GPU |
+| `large-v3` | 3,1 Go | meilleure qualité, avec un GPU |
 | `large-v3-turbo` | 1,6 Go | très bon et nettement plus rapide |
-| **Lëtzebuergesch · large-v3-turbo (ZLS)** | 1,6 Go | **luxembourgeois** |
+| Lëtzebuergesch · `large-v3-turbo` (ZLS) | 1,6 Go | luxembourgeois |
 | `medium` | 1,5 Go | équilibré |
-| `small` | 485 Mo | rapide, bonne qualité – CPU seul |
-| `base`, `tiny` | 145 / 75 Mo | très rapide, pour les tests |
+| `small` | 485 Mo | bonne qualité sans GPU |
+| `base`, `tiny` | 145 / 75 Mo | essais |
 
-Chaque modèle est téléchargé une seule fois à la première utilisation (progression en pourcentage)
-puis conservé dans `%LOCALAPPDATA%\Transkriptor (W01 V2)\models`. Ensuite, tout fonctionne hors ligne.
+Chaque modèle est téléchargé une seule fois, à la première utilisation, dans `%LOCALAPPDATA%\Transkriptor\models`. Les modèles qu’un autre programme
+a déjà téléchargés via Hugging Face sont réutilisés.
 
-**L’allemand, le français et l’anglais** sont très bien reconnus par Whisper ; avec « Détection
-automatique », le programme détermine la langue de chaque fichier.
-
-**Le luxembourgeois** est une « petite » langue pour Whisper standard : la détection automatique le
-prend souvent pour de l’allemand et le résultat ressemble plutôt à une transcription phonétique.
-C’est pourquoi le programme choisit automatiquement, pour « Luxembourgeois », le modèle du
-[Zenter fir d'Lëtzebuerger Sprooch](https://huggingface.co/ZLSCompLing/Whisper-Large-V3-Turbo-Luxembourgish-fp16)
-(affiné sur environ 75 heures de luxembourgeois, licence MIT). Lors du test :
+Whisper standard maîtrise mal le **luxembourgeois** : il le prend souvent pour de l’allemand et l’écrit phonétiquement. Dès que « Luxembourgeois »
+est choisi, Transkriptor utilise donc le modèle affiné par le [ZLS](https://huggingface.co/ZLSCompLing/Whisper-Large-V3-Turbo-Luxembourgish-fp16) :
 
 | Modèle | Résultat pour « Moien, dëst ass en Test op Lëtzebuergesch. Mir kucken, ob d'Transkriptioun funktionéiert. » |
 |---|---|
 | `small` standard | « Mujun dost asen testob lütsebojish, mei koken ob transcriptja unfunktioneyad. » |
-| modèle ZLS | « Moien, dëst ass en Test op Lëtzebuergesch. Mir koken, ob d'Transkriptioun fonctionéiert. » |
+| ZLS | « Moien, dëst ass en Test op Lëtzebuergesch. Mir koken, ob d'Transkriptioun fonctionéiert. » |
 
-Le modèle ZLS « luxembourgise » toutefois aussi les passages en allemand – pour des enregistrements
-majoritairement allemands ou français, utiliser `large-v3` avec la langue correspondante.
+Pour des enregistrements principalement en allemand ou en français, mieux vaut utiliser `large-v3` avec la langue correspondante.
 
 ## Sortie
 
-Nom du fichier = nom du fichier source (`Meeting.mp4` → `Meeting.txt` / `Meeting.pdf`).
-Si le fichier existe déjà, `Meeting (2).txt` etc. est créé – rien n’est écrasé.
-
-**TXT** (UTF-8) – idéal pour un traitement ultérieur, p. ex. avec une IA :
+`Réunion.mp4` devient `Réunion.txt` et/ou `Réunion.pdf`. Si le fichier existe déjà, le nouveau s’appelle `Réunion (2).txt`.
 
 ```text
-Transcription : Meeting.mp4
-Créé le : 2026-12-10 18:22
-Langue : Allemand (de)
-Modèle : small · CPU
-Durée : 00:00:30
+Transcription : Réunion.mp4
+Créé le : 2026-12-22 14:30
+Langue : Français (fr)
+Modèle : large-v3 · GPU
+Durée : 00:00:40
 Locuteurs : 2
 
-[00:00:00] Locuteur 1 : Guten Morgen, ich möchte heute kurz über den Zeitplan für das neue Projekt sprechen.
+[00:00:00] Locuteur 1 : Bonjour, je voudrais parler rapidement du calendrier du nouveau projet.
 
-[00:00:05] Locuteur 2 : Gerne.
-[00:00:06] Locuteur 2 : Wir haben noch nicht entschieden, ob die Präsentation am Dienstag oder am Donnerstag stattfindet.
+[00:00:05] Locuteur 2 : Volontiers. Nous n’avons pas encore décidé si la présentation aura lieu mardi ou jeudi.
 ```
 
-Sans horodatages, le texte est regroupé en paragraphes par locuteur ou par pause.
+Les fichiers TXT sont en UTF-8. Les fichiers PDF sont au format A4, avec polices incorporées pour toutes les écritures et numéros de page ; les
+ligatures sont désactivées pour que le texte copié reste exact.
 
-**PDF** (A4) – avec polices intégrées pour toutes les écritures, numéros de page, locuteurs en gras,
-horodatages en gris. Les ligatures sont désactivées afin que le texte copié reste exact.
+## Accélération GPU
 
-<p align="center"><img src="docs/images/fr/pdf.png" width="560" alt="Extrait d’une sortie PDF"></p>
+Sans rien faire, tout est calculé sur le CPU. Pour une carte NVIDIA :
 
-## Accélération GPU (NVIDIA)
+1. *Paramètres → Accélération GPU → Télécharger le paquet GPU*. Transkriptor télécharge cuBLAS 12 et cuDNN 9 de NVIDIA depuis PyPI (une seule fois,
+   environ 1,3 Go) et les vérifie par SHA-256.
+2. Il teste ensuite le GPU dans un processus séparé et affiche « État : prêt – … ».
+3. Avec *Processeur : Automatique*, le GPU est utilisé à partir de là.
 
-Sans rien ajouter, tout fonctionne sur le CPU. Pour les cartes graphiques NVIDIA (p. ex. RTX 3090) :
+Un pilote NVIDIA récent est nécessaire. Si le GPU fait défaut, le CPU prend le relais et le journal l’indique.
 
-1. **Paramètres → Accélération GPU → Télécharger le paquet GPU.** Le programme télécharge depuis PyPI
-   les bibliothèques officielles NVIDIA cuBLAS 12 et cuDNN 9 (une seule fois, env. 1,3 Go), les
-   vérifie par SHA-256 et n’extrait que les DLL nécessaires.
-2. Il teste ensuite automatiquement le GPU dans un processus séparé (« État : prêt – NVIDIA GeForce RTX 3090 »).
-3. **Processeur : Automatique** utilise alors le GPU (float16, inférence par lots de 16 segments).
+## Télécommande depuis le téléphone
 
-Un pilote NVIDIA récent est nécessaire. Si le GPU échoue, le programme revient au CPU et le signale
-dans le journal.
+L’application Android [Transkriptor Remote](https://github.com/MolNi1993/Transkriptor-Remote) envoie au PC des enregistrements du dictaphone, de la
+galerie ou de WhatsApp, pilote la transcription et affiche les textes terminés. À la maison, la connexion passe directement par le Wi-Fi, en
+déplacement par Tailscale, sans ouvrir de port.
+
+1. Sur le PC, ouvrir *Paramètres → Accès à distance (Android)* et cocher *Activer l’accès à distance*.
+2. Cliquer sur *Autoriser dans le pare-feu Windows* et confirmer la demande de Windows.
+3. Cliquer sur *Afficher le code QR* et scanner le code dans l’application.
+
+L’accès à distance est désactivé par défaut, chiffré et réservé aux appareils associés. Détails : [docs/REMOTE-ACCESS.md](docs/REMOTE-ACCESS.md) (en anglais).
 
 ## Confidentialité
 
-- Le traitement est **entièrement local**. L’audio, la vidéo et les textes ne quittent jamais l’ordinateur.
-- L’accès au réseau sert uniquement à télécharger les modèles (`huggingface.co`) et – sur demande –
-  le paquet GPU (`pypi.org`). La télémétrie est désactivée.
-- **Aucun fichier journal** n’est écrit ; le journal n’existe que dans la fenêtre.
-- Seuls les paramètres sont enregistrés (`%APPDATA%\Transkriptor (W01 V2)\settings.json` : langue de
-  l’interface, dernières options choisies, dossier de destination, résultat du test GPU), ainsi que
-  les modèles et le paquet GPU dans `%LOCALAPPDATA%\Transkriptor (W01 V2)`.
-- Les métadonnées PDF contiennent le titre et le nom du programme, mais aucun nom d’utilisateur.
+- L’audio, les vidéos et les textes sont traités uniquement sur votre ordinateur.
+- Transkriptor ne se connecte à Internet que pour télécharger des modèles (`huggingface.co`) et, sur demande, le paquet GPU (`pypi.org`). La
+  télémétrie des bibliothèques est désactivée.
+- Aucun fichier journal n’est écrit ; le journal n’existe que dans la fenêtre.
+- Sont enregistrés les paramètres (`%APPDATA%\Transkriptor`) et, dans `%LOCALAPPDATA%\Transkriptor`, les modèles, le paquet GPU et les données de
+  l’accès à distance.
+- Les métadonnées des PDF contiennent le titre et le nom du programme, mais aucun nom d’utilisateur.
 
 ## Technique
 
 ```mermaid
 flowchart LR
-    A["Audio / vidéo<br/>mp3 · aac · mp4 · mkv · webm …"] --> B["PyAV (FFmpeg)<br/>16 kHz mono"]
-    B --> C["Silero VAD<br/>segments de parole"]
+    A["Audio / vidéo"] --> B["PyAV + FFmpeg<br/>16 kHz mono"]
+    B --> C["Silero VAD<br/>passages parlés"]
     C --> D["Whisper<br/>faster-whisper / CTranslate2<br/>CPU int8 · GPU float16"]
-    B --> E["Reconnaissance des locuteurs<br/>segmentation pyannote + WeSpeaker<br/>sherpa-onnx"]
-    D --> F["Mot ↔ locuteur<br/>attribution et lissage"]
+    B --> E["Locuteurs<br/>pyannote + WeSpeaker<br/>sherpa-onnx"]
+    D --> F["Attribution<br/>mot ↔ locuteur"]
     E --> F
-    F --> G["TXT"]
-    F --> H["PDF (Qt)"]
+    F --> G["TXT · PDF"]
 ```
 
-| Composant | Réalisation |
+| Partie | Réalisation |
 |---|---|
-| Interface | Qt 6 via PySide6 ; style natif Windows 11 ; changement en direct de 11 langues, RTL |
-| Modèle de processus | l’interface lance un processus de travail par tâche ; messages en lignes JSON ; « Annuler » termine le processus |
-| Audio | décodeur propre basé sur PyAV (avec FFmpeg intégré), les paquets défectueux sont ignorés |
-| Reconnaissance vocale | faster-whisper 1.2 / CTranslate2 4.9 ; CPU int8, GPU float16 avec inférence par lots |
-| Reconnaissance des locuteurs | sherpa-onnx 2.0 avec pyannote segmentation-3.0 et WeSpeaker ResNet34-LM ; attribution par mot |
-| PDF | QTextDocument + QPdfWriter, polices intégrées |
-| Programme d’installation | Python 3.12 intégré, petit lanceur en C (`Transkriptor.exe`), NSIS ; compilé sous Linux |
+| Interface | Qt 6 (PySide6), style natif de Windows 11, changement de langue sans redémarrage |
+| Processus | la transcription tourne dans un processus séparé ; messages en lignes JSON ; la pause suspend le processus, l’annulation le termine |
+| Lecture audio | PyAV avec une version allégée de FFmpeg compilée pour le projet ; les paquets défectueux sont ignorés |
+| Reconnaissance vocale | faster-whisper 1.2 / CTranslate2 4.9, calcul par lots sur le GPU |
+| Reconnaissance des locuteurs | sherpa-onnx 2.0 avec pyannote segmentation-3.0 et WeSpeaker ResNet34-LM, attribution mot par mot |
+| Accès à distance | serveur HTTPS basé sur la bibliothèque standard de Python, certificat épinglé, association par code QR |
+| Programme d’installation | Python 3.12 embarqué, petit lanceur en C, NSIS ; compilation croisée sous Linux |
 
-Description technique détaillée (déroulement, paramètres, protocole, compilation, tests – en allemand) :
-**[docs/TECHNIK.md](docs/TECHNIK.md)**.
+En détail (en allemand) : [docs/TECHNIK.md](docs/TECHNIK.md).
 
-### Structure du projet
+## Compiler depuis les sources
 
-```text
-src/transkriptor/        programme
-  app.py                 interface (fenêtre principale, paramètres, GPU)
-  worker.py              processus de travail (exécute une tâche, messages JSON)
-  engine.py              lecture audio, Whisper, reconnaissance des locuteurs, lignes
-  export.py              sortie TXT et PDF
-  gpu.py                 paquet GPU (téléchargement, vérification), test GPU
-  i18n.py                traductions des 11 langues d’interface
-  settings.py, paths.py  paramètres et emplacements
-installer/               compilation Windows : build_windows.sh, script NSIS, lanceur C
-tools/                   fichiers de test, test de l’interface, contrôle du paquet, captures, icône
-docs/                    technique, guide rapide, images
-```
-
-## Lancer depuis le code source et compiler
-
-**Sous Windows depuis le code source** (Python 3.12, 64 bits) :
+**Lancer sous Windows** (Python 3.12, 64 bits) :
 
 ```bat
 install.bat     :: crée .venv et installe requirements.txt
 start.bat       :: lance le programme
 ```
 
-**Compiler le programme d’installation** (sous Linux, p. ex. Ubuntu 24.04) :
+**Construire le programme d’installation** sous Linux, par exemple Ubuntu 24.04 :
 
 ```bash
-sudo apt install nsis gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 curl unzip
-pip install huggingface-hub
-bash installer/build_windows.sh        # -> dist/Transkriptor-W01-V2-Setup-2.0.0-x64.exe
-pip install pefile && python tools/check_windows_bundle.py build/windows/stage
+sudo apt install nsis gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 curl unzip git make nasm
+pip install huggingface-hub pefile
+installer/build_windows.sh       # -> dist/Transkriptor-v3.0.0-Setup.exe
+python tools/check_windows_bundle.py build/windows/stage
 ```
 
-**Tests** (sous Linux, sans écran) :
+La première fois, FFmpeg est compilé lui aussi (environ 10 minutes avec deux cœurs).
+
+**Tests** sous Linux, sans écran :
 
 ```bash
 pip install -r requirements-dev.txt
-python tools/make_test_media.py testmedia          # voix synthétiques, mp3/aac/mp4/mkv/webm
-python tools/gui_smoke_test.py testmedia tiny       # 72 contrôles dont une vraie transcription
+python tools/make_test_media.py testmedia        # voix synthétiques en mp3, aac, mp4, mkv, webm
+python tools/gui_smoke_test.py testmedia tiny    # interface avec une vraie transcription
+python tools/remote_test.py                      # accès à distance vu de l’extérieur
 ```
+
+## Structure du projet
+
+```text
+src/transkriptor/        programme
+  app.py                 fenêtre principale, paramètres, premier démarrage
+  runner.py              file d’attente, démarrage, pause et arrêt du processus de travail
+  worker.py              processus de travail
+  engine.py              lecture audio, Whisper, reconnaissance des locuteurs
+  export.py              TXT et PDF
+  gpu.py                 paquet GPU et test du GPU
+  i18n.py                textes en 11 langues
+  remote/                accès à distance : serveur HTTPS, association, réception, réglages Windows
+installer/               compilation Windows et FFmpeg, script NSIS, lanceur
+tools/                   tests, captures d’écran, enregistrements de test
+docs/                    description technique, accès à distance, images
+licenses/                textes des licences des bibliothèques fournies
+```
+
+## Licence et composants tiers
+
+Transkriptor est un logiciel libre sous [licence MIT](LICENSE). Les modèles, Qt, FFmpeg, les bibliothèques NVIDIA et les autres composants gardent
+leurs propres licences, voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Le FFmpeg fourni est compilé sous LGPL, sans éléments GPL ; son code
+source est joint à la version. Modifications : [CHANGELOG.md](CHANGELOG.md).
 
 ## Limites connues
 
-- **Le luxembourgeois** reste plus difficile que l’allemand, le français et l’anglais ; les
-  enregistrements avec des changements de langue fréquents (LB/FR/DE) sont tirés vers le
-  luxembourgeois par le modèle ZLS.
-- **La reconnaissance des locuteurs** est une estimation : paroles qui se chevauchent, interjections
-  très courtes ou voix similaires peuvent être mal attribuées. Un nombre fixe de locuteurs aide.
-- Whisper invente parfois des formules dans le silence à la fin d’un enregistrement (p. ex. « Merci. »).
-- Le programme d’installation **n’est pas signé** (avertissement SmartScreen au premier lancement).
-- Les traductions en chinois, hindi, espagnol, arabe, bengali, portugais, russe et ourdou ont été
-  réalisées avec l’aide de l’IA – les corrections sont bienvenues (`src/transkriptor/i18n.py`).
-- Les captures d’écran ont été générées automatiquement sous Linux (style Qt « Fusion ») ; sous
-  Windows 11, le programme utilise le style natif de Windows 11.
-
-## Licence
-
-Éditeur : [MolNi1993](https://github.com/MolNi1993) · [MIT](LICENSE). Les composants inclus et
-téléchargés (modèles Whisper, Qt, FFmpeg, sherpa-onnx, pyannote, WeSpeaker, bibliothèques NVIDIA,
-etc.) sont soumis à leurs propres licences – voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-Modifications : [CHANGELOG.md](CHANGELOG.md).
+- Le luxembourgeois reste plus difficile que l’allemand, le français et l’anglais. Quand un enregistrement change de langue, le modèle ZLS tire le
+  texte vers le luxembourgeois.
+- La reconnaissance des locuteurs est une estimation. Des paroles simultanées, de brèves interjections ou des voix proches peuvent être mal
+  attribuées ; fixer le nombre de locuteurs aide.
+- Dans le silence à la fin d’un enregistrement, Whisper invente parfois une phrase (« Merci. »).
+- Les traductions de l’interface ont été créées avec une IA. Les corrections sont bienvenues (`src/transkriptor/i18n.py`).
+- Non testé sous Windows 10.

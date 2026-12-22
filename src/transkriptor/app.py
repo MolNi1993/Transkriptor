@@ -1,22 +1,24 @@
-"""Benutzeroberflaeche (PySide6): Hauptfenster, Einstellungen, Steuerung des Arbeitsprozesses."""
+"""Benutzeroberflaeche (PySide6): Hauptfenster, Einstellungen, Programmstart."""
 
 import json
 import os
 import sys
 import time
 
-from PySide6.QtCore import QEvent, QObject, QProcess, QProcessEnvironment, Qt, QThread, QUrl, Signal
-from PySide6.QtGui import QAction, QDesktopServices, QIcon, QKeySequence
+from PySide6.QtCore import QEvent, QObject, QPointF, Qt, QThread, QTimer, QUrl, Signal
+from PySide6.QtGui import QAction, QDesktopServices, QFont, QIcon, QKeySequence, QPainter, QPixmap, QPolygonF
+from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QFileDialog,
     QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-    QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QStyle,
-    QToolButton, QVBoxLayout, QWidget,
+    QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QStyle,
+    QSystemTrayIcon, QToolButton, QVBoxLayout, QWidget,
 )
 
-from . import APP_DISPLAY_NAME, APP_USER_MODEL_ID, __version__, engine, gpu, i18n, paths
+from . import APP_DISPLAY_NAME, APP_USER_MODEL_ID, EDITION, __version__, engine, gpu, i18n, paths
 from . import settings as settings_store
 from .i18n import tr
+from .runner import CANCELLED, DONE, ERROR, RUNNING, JsonLineProcess, Runner, gpu_ready
 
 REC_LANGUAGES = ["auto", "de", "fr", "en", "lb"]
 DEVICES = ["auto", "cuda", "cpu"]
@@ -68,83 +70,6 @@ def message(parent, kind, title, text, buttons=("ok",)):
     return mapping.get(box.clickedButton(), buttons[-1])
 
 
-def gpu_ready(cfg) -> bool:
-    probe = cfg.get("gpu_probe") or {}
-    return bool(probe.get("ok")) and probe.get("key") == gpu.probe_key()
-
-
-def subprocess_environment() -> QProcessEnvironment:
-    env = QProcessEnvironment.systemEnvironment()
-    env.insert("PYTHONUTF8", "1")
-    env.insert("PYTHONIOENCODING", "utf-8")
-    src = paths.source_root_for_pythonpath()
-    old = env.value("PYTHONPATH", "")
-    env.insert("PYTHONPATH", src + (os.pathsep + old if old else ""))
-    return env
-
-
-class JsonLineProcess(QObject):
-    """QProcess-Huelle: liest '@@{json}'-Zeilen von stdout, sammelt stderr fuer Fehlerberichte."""
-
-    message = Signal(dict)
-    finished = Signal(int, bool)  # exit_code, crashed
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.proc = QProcess(self)
-        self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.SeparateChannels)
-        self.proc.setProcessEnvironment(subprocess_environment())
-        self.proc.readyReadStandardOutput.connect(self._stdout)
-        self.proc.readyReadStandardError.connect(self._stderr)
-        self.proc.finished.connect(self._finished)
-        self.proc.errorOccurred.connect(self._error)
-        self._buf = b""
-        self.err_tail = b""
-        self._done = False
-
-    def start(self, args):
-        self.proc.start(paths.python_for_subprocess(), ["-X", "utf8", "-m", "transkriptor"] + args)
-
-    def running(self) -> bool:
-        return self.proc.state() != QProcess.ProcessState.NotRunning
-
-    def kill(self):
-        if self.running():
-            self.proc.kill()
-
-    def _stdout(self):
-        self._buf += bytes(self.proc.readAllStandardOutput())
-        while b"\n" in self._buf:
-            line, _, self._buf = self._buf.partition(b"\n")
-            line = line.strip()
-            if line.startswith(b"@@"):
-                try:
-                    self.message.emit(json.loads(line[2:].decode("utf-8", "replace")))
-                except ValueError:
-                    pass
-
-    def _stderr(self):
-        self.err_tail = (self.err_tail + bytes(self.proc.readAllStandardError()))[-20000:]
-
-    def _finished(self, code, status):
-        if self._done:
-            return
-        self._done = True
-        self._stdout()
-        self.finished.emit(int(code), status == QProcess.ExitStatus.CrashExit)
-
-    def _error(self, err):
-        if err == QProcess.ProcessError.FailedToStart and not self._done:
-            self._done = True
-            self.err_tail += f"failed to start: {paths.python_for_subprocess()}".encode()
-            self.finished.emit(-1, True)
-
-    def stderr_lines(self, n=12):
-        text = self.err_tail.decode("utf-8", "replace")
-        lines = [ln for ln in text.splitlines() if ln.strip() and "unauthenticated requests" not in ln]
-        return lines[-n:]
-
-
 # =========================================================================== GPU-Paket
 class GpuInstaller(QObject):
     progress = Signal(str, str, int, int)   # text_key, name, done_mb, total_mb
@@ -191,7 +116,7 @@ class SettingsDialog(QDialog):
         self.lang_toggle.setChecked(False)
         self.lang_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.lang_toggle.setAutoRaise(True)
-        self.lang_toggle.setStyleSheet("QToolButton { font-weight: 600; padding: 4px; }")
+        self.lang_toggle.setStyleSheet("QToolButton { font-weight: 600; padding: 4px; border: none; background: transparent; }")
         self.lang_toggle.toggled.connect(self._toggle_languages)
         lang_layout.addWidget(self.lang_toggle)
         self.lang_body = QWidget()
@@ -443,33 +368,116 @@ class SettingsDialog(QDialog):
             self._probe.proc.waitForFinished(3000)
 
 
+def ui_font(code=None) -> QFont:
+    """Schrift der Oberflaeche in einer Sprache; Groesse und Standardschrift gibt das System vor."""
+    app = QApplication.instance()
+    if app.property("base_font") is None:
+        app.setProperty("base_font", app.font())
+    font = QFont(app.property("base_font"))
+    families = i18n.font_families(code)
+    if sys.platform == "win32" and families:
+        font.setFamilies(families)
+    return font
+
+
+def apply_language():
+    """Schreibrichtung und Schrift des Programms an die gewaehlte Sprache anpassen."""
+    QApplication.setLayoutDirection(Qt.LayoutDirection.RightToLeft if i18n.is_rtl() else Qt.LayoutDirection.LeftToRight)
+    font = ui_font()
+    if font != QApplication.font():
+        QApplication.setFont(font)
+
+
+# =========================================================================== Erster Start
+class LanguageDialog(QDialog):
+    """Sprachauswahl beim ersten Start. Die Texte wechseln sofort in die markierte Sprache."""
+
+    def __init__(self, current):
+        super().__init__()
+        self.setWindowTitle(APP_DISPLAY_NAME)
+        self.setWindowIcon(app_icon())
+        self.resize(420, 540)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 22, 24, 20)
+        layout.setSpacing(12)
+        self.title, self.hint, self.button = QLabel(), QLabel(), QPushButton()
+        self.title.setStyleSheet("font-size: 15pt; font-weight: 600;")
+        self.hint.setWordWrap(True)
+        self.hint.setMinimumHeight(44)
+        self.button.setDefault(True)
+        self.button.setStyleSheet("QPushButton { font-weight: 600; padding: 6px 16px; }")
+        self.button.clicked.connect(self.accept)
+        self.list = QListWidget()
+        self.list.setStyleSheet("QListWidget::item { padding: 5px 8px; }")
+        for code in sorted(i18n.available_codes(), key=lambda c: c != current):
+            item = QListWidgetItem(i18n.native_name(code))
+            item.setData(Qt.ItemDataRole.UserRole, code)
+            item.setFont(ui_font(code))
+            self.list.addItem(item)
+        layout.addWidget(self.title)
+        layout.addWidget(self.list, 1)
+        layout.addWidget(self.hint)
+        row = QHBoxLayout()
+        row.addStretch(1)
+        row.addWidget(self.button)
+        layout.addLayout(row)
+        self.list.currentItemChanged.connect(lambda *_: self._retranslate())
+        self.list.itemDoubleClicked.connect(lambda *_: self.accept())
+        self.list.setCurrentRow(0)
+        # alle Sprachen ohne Bildlauf zeigen, soweit der Bildschirm es zulaesst
+        rows = sum(self.list.sizeHintForRow(i) for i in range(self.list.count())) + 2 * self.list.frameWidth() + 4
+        self.list.setMinimumHeight(min(rows, self.screen().availableGeometry().height() - 260))
+
+    def code(self):
+        return self.list.currentItem().data(Qt.ItemDataRole.UserRole)
+
+    def _retranslate(self):
+        code = self.code()
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if i18n.is_rtl(code) else Qt.LayoutDirection.LeftToRight)
+        for w in (self.title, self.hint, self.button):
+            w.setFont(ui_font(code))
+        self.title.setText(tr("first_title", code))
+        self.hint.setText(tr("first_hint", code))
+        self.button.setText(tr("first_next", code))
+
+
 # =========================================================================== Hauptfenster
 class MainWindow(QMainWindow):
     def __init__(self, cfg):
         super().__init__()
         self.cfg = cfg
-        self.worker = None
+        self.runner = Runner(cfg, self)
         self.settings_dialog = None
+        self.remote_dialog = None
         self._status = ("status_ready", {})
         self._outputs = []
-        self._failed = 0
-        self._cancelled = False
-        self._got_done = False
-        self._device = "cpu"
-        self._fatal = ""
-        self._job_path = ""
+        self._really_quit = False
         self.setWindowIcon(app_icon())
         self.setAcceptDrops(True)
-        self.setMinimumSize(780, 720)
+        self.setMinimumWidth(780)   # die Mindesthoehe ergibt sich aus dem Inhalt (je nach Schrift und Skalierung)
         self._build()
         self._apply_cfg()
         self.retranslate()
+        self.resize(780, max(720, self.minimumSizeHint().height()))
         geo = cfg.get("window_geometry")
         if geo:
             try:
                 self.restoreGeometry(bytes.fromhex(geo))
             except ValueError:
                 pass
+        r = self.runner
+        r.list_changed.connect(self._refresh_list)
+        r.entry_changed.connect(self._refresh_entry)
+        r.log.connect(lambda key, args: self.log(resolve(key, args)))
+        r.raw_log.connect(self.log)
+        r.status.connect(self.set_status)
+        r.progress.connect(lambda v: self.progress.setValue(int(v * 1000)))
+        r.running_changed.connect(self._set_running)
+        r.saved.connect(lambda e: self._outputs.extend(e.outputs))
+        r.finished.connect(self._on_finished)
+        self._build_tray()
+        from .remote.bridge import RemoteBridge
+        self.remote = RemoteBridge(self)
 
     # ---------------------------------------------------------------- Aufbau
     def _build(self):
@@ -545,14 +553,18 @@ class MainWindow(QMainWindow):
         self.btn_start = QPushButton()
         self.btn_start.setDefault(True)
         self.btn_start.setStyleSheet("QPushButton { font-weight: 600; padding: 6px 16px; }")
+        self.btn_pause = QPushButton()
+        self.btn_pause.setEnabled(False)
         self.btn_cancel = QPushButton()
         self.btn_cancel.setEnabled(False)
         self.btn_open = QPushButton()
         self.btn_open.setEnabled(False)
         self.btn_start.clicked.connect(self.start)
+        self.btn_pause.clicked.connect(self.toggle_pause)
         self.btn_cancel.clicked.connect(self.cancel)
         self.btn_open.clicked.connect(self.open_output)
         ctl.addWidget(self.btn_start)
+        ctl.addWidget(self.btn_pause)
         ctl.addWidget(self.btn_cancel)
         ctl.addStretch(1)
         ctl.addWidget(self.btn_open)
@@ -583,7 +595,7 @@ class MainWindow(QMainWindow):
         self.act_add.triggered.connect(self.choose_files)
         self.act_quit = QAction(self)
         self.act_quit.setShortcut(QKeySequence.StandardKey.Quit)
-        self.act_quit.triggered.connect(self.close)
+        self.act_quit.triggered.connect(self.quit_app)
         self.menu_file.addAction(self.act_add)
         self.menu_file.addSeparator()
         self.menu_file.addAction(self.act_quit)
@@ -592,6 +604,9 @@ class MainWindow(QMainWindow):
         self.act_settings.setShortcut(QKeySequence("Ctrl+,"))
         self.act_settings.triggered.connect(self.open_settings)
         self.menu_settings.addAction(self.act_settings)
+        self.act_remote = QAction(self)
+        self.act_remote.triggered.connect(self.open_remote)
+        self.menu_settings.addAction(self.act_remote)
         self.menu_help = mb.addMenu("")
         self.act_about = QAction(self)
         self.act_about.triggered.connect(self.about)
@@ -622,6 +637,7 @@ class MainWindow(QMainWindow):
         self.act_quit.setText(tr("menu_quit"))
         self.menu_settings.setTitle(tr("menu_settings"))
         self.act_settings.setText(tr("menu_open_settings"))
+        self.act_remote.setText(tr("rem_menu"))
         self.menu_help.setTitle(tr("menu_help"))
         self.act_about.setText(tr("menu_about"))
         self.grp_files.setTitle(tr("grp_files"))
@@ -652,13 +668,19 @@ class MainWindow(QMainWindow):
         self.ed_out.setPlaceholderText(tr("out_placeholder"))
         self.btn_browse.setText(tr("btn_browse"))
         self.btn_start.setText(tr("btn_start"))
+        self.btn_pause.setText(tr("btn_resume" if self.runner.paused else "btn_pause"))
         self.btn_cancel.setText(tr("btn_cancel"))
         self.btn_open.setText(tr("btn_open_output"))
         self.grp_log.setTitle(tr("grp_log"))
         self._update_count()
         self.lbl_status.setText(resolve(*self._status))
+        self._refresh_list()
+        if hasattr(self, "tray"):
+            self._retranslate_tray()
         if self.settings_dialog is not None:
             self.settings_dialog.retranslate()
+        if self.remote_dialog is not None:
+            self.remote_dialog.retranslate()
 
     def _apply_cfg(self):
         c = self.cfg
@@ -668,10 +690,8 @@ class MainWindow(QMainWindow):
         self.ed_out.setText(c.get("out_dir") or "")
 
     def change_language(self, code):
-        code = i18n.set_language(code)
-        QApplication.setLayoutDirection(
-            Qt.LayoutDirection.RightToLeft if i18n.is_rtl(code) else Qt.LayoutDirection.LeftToRight)
-        self.cfg["ui_language"] = code
+        self.cfg["ui_language"] = i18n.set_language(code)
+        apply_language()
         settings_store.save(self.cfg)
         self.retranslate()
 
@@ -700,10 +720,55 @@ class MainWindow(QMainWindow):
         self.lbl_count.setText(tr("files_count", n=self.lst.count()))
 
     def file_paths(self):
-        return [self.lst.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.lst.count())]
+        return [e.path for e in self.runner.entries]
+
+    def _entry_text(self, e):
+        text = e.name
+        if e.remote:
+            text += f"  ({tr('from_phone')})"
+        if e.status == CANCELLED:
+            text += f"  – {tr('st_cancelled')}"
+        return text
+
+    def _entry_icon(self, e):
+        pixmap = {DONE: QStyle.StandardPixmap.SP_DialogApplyButton, ERROR: QStyle.StandardPixmap.SP_MessageBoxWarning,
+                  CANCELLED: QStyle.StandardPixmap.SP_DialogCancelButton}.get(e.status)
+        if pixmap is not None:
+            return self.style().standardIcon(pixmap)
+        # wartend: leeres Symbol, damit alle Namen buendig stehen; laufend: Dreieck in der Textfarbe (hell und dunkel sichtbar)
+        own = QPixmap(64, 64)
+        own.fill(Qt.GlobalColor.transparent)
+        if e.status == RUNNING:
+            p = QPainter(own)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(self.lst.palette().text())
+            p.drawPolygon(QPolygonF([QPointF(16, 10), QPointF(54, 32), QPointF(16, 54)]))
+            p.end()
+        return QIcon(own)
+
+    def _refresh_list(self):
+        """Liste aus der Warteschlange aufbauen; Auswahl und Bildlaufposition bleiben."""
+        chosen = {i.data(Qt.ItemDataRole.UserRole) for i in self.lst.selectedItems()}
+        pos = self.lst.verticalScrollBar().value()
+        self.lst.clear()
+        for e in self.runner.entries:
+            item = QListWidgetItem(self._entry_icon(e), self._entry_text(e))
+            item.setToolTip(e.path)
+            item.setData(Qt.ItemDataRole.UserRole, e.id)
+            self.lst.addItem(item)
+            item.setSelected(e.id in chosen)
+        self.lst.verticalScrollBar().setValue(pos)
+        self._update_count()
+
+    def _refresh_entry(self, e):
+        for i in range(self.lst.count()):
+            item = self.lst.item(i)
+            if item.data(Qt.ItemDataRole.UserRole) == e.id:
+                item.setIcon(self._entry_icon(e))
+                item.setText(self._entry_text(e))
 
     def add_paths(self, items):
-        existing = set(self.file_paths())
         expanded = []
         for p in items:
             if os.path.isdir(p):
@@ -716,14 +781,7 @@ class MainWindow(QMainWindow):
             if os.path.splitext(p)[1].lower() not in engine.SUPPORTED_EXTS:
                 self.log(tr("files_skipped", name=os.path.basename(p)))
                 continue
-            if p in existing:
-                continue
-            existing.add(p)
-            item = QListWidgetItem(os.path.basename(p))
-            item.setToolTip(p)
-            item.setData(Qt.ItemDataRole.UserRole, p)
-            self.lst.addItem(item)
-        self._update_count()
+            self.runner.add(p)
 
     def choose_files(self):
         exts = " ".join("*" + e for e in sorted(engine.SUPPORTED_EXTS))
@@ -731,18 +789,23 @@ class MainWindow(QMainWindow):
             self, tr("dlg_choose_files"), "", f"{tr('filter_media')} ({exts});;{tr('filter_all')} (*.*)")
         self.add_paths(files)
 
+    def remove_entries(self, entries):
+        """Eintraege entfernen; vom Handy gesendete Aufnahmen werden dabei geloescht."""
+        from .remote import inbox
+        for e in self.runner.remove(entries):
+            if e.remote:
+                inbox.discard(e.path)
+
     def remove_selected(self):
         if self.is_running():
             return
-        for item in self.lst.selectedItems():
-            self.lst.takeItem(self.lst.row(item))
-        self._update_count()
+        ids = {i.data(Qt.ItemDataRole.UserRole) for i in self.lst.selectedItems()}
+        self.remove_entries([e for e in self.runner.entries if e.id in ids])
 
     def clear_files(self):
         if self.is_running():
             return
-        self.lst.clear()
-        self._update_count()
+        self.remove_entries(list(self.runner.entries))
 
     def choose_output(self):
         d = QFileDialog.getExistingDirectory(self, tr("dlg_choose_folder"), self.ed_out.text())
@@ -760,7 +823,7 @@ class MainWindow(QMainWindow):
 
     # ---------------------------------------------------------------- Ablauf
     def is_running(self) -> bool:
-        return self.worker is not None and self.worker.running()
+        return self.runner.running
 
     def log(self, text):
         self.log_view.appendPlainText(f"{time.strftime('%H:%M:%S')}  {text}")
@@ -783,116 +846,54 @@ class MainWindow(QMainWindow):
     def start(self):
         if self.is_running():
             return
-        files = self.file_paths()
-        if not files:
+        if not self.runner.entries:
             message(self, QMessageBox.Icon.Information, APP_DISPLAY_NAME, tr("msg_no_files"))
             return
+        # alles schon fertig: noch einmal von vorn
+        if self.start_processing() == "all_done":
+            self.start_processing(list(self.runner.entries))
+
+    def start_processing(self, entries=None, interactive=True) -> str:
+        """Startet die Verarbeitung mit den aktuellen Vorgaben. Gibt "" oder einen Fehlercode zurueck."""
+        if not self.is_running():
+            self._outputs = []
         self._collect_cfg()
         settings_store.save(self.cfg)
-        c = self.cfg
-        requested = c["device"]
-        ready = gpu_ready(c)
-        device = "cuda" if (requested in ("auto", "cuda") and ready) else "cpu"
-        if requested == "cuda" and not ready:
-            self.log(tr("log_gpu_not_ready"))
-        self._device = device
-        job = {
-            "files": files,
-            "language": None if c["rec_language"] == "auto" else c["rec_language"],
-            "model": c["model"], "device": device,
-            "gpu_name": (c.get("gpu_probe") or {}).get("name") or "",
-            "ui_lang": i18n.get_language(), "timestamps": c["timestamps"],
-            "diarize": c["diarize"], "num_speakers": c["num_speakers"],
-            "formats": ["txt", "pdf"] if c["out_format"] == "both" else [c["out_format"]],
-            "out_dir": c["out_dir"],
-        }
-        self._job_path = os.path.join(paths.jobs_dir(), f"job-{int(time.time() * 1000)}.json")
-        with open(self._job_path, "w", encoding="utf-8") as fh:
-            json.dump(job, fh, ensure_ascii=False)
-        for i in range(self.lst.count()):
-            self.lst.item(i).setIcon(QIcon())
-        self._outputs, self._failed = [], 0
-        self._cancelled, self._got_done = False, False
-        self._fatal = ""
-        self.progress.setValue(0)
-        self._set_running(True)
-        self.set_status("st_preparing")
-        self.worker = JsonLineProcess(self)
-        self.worker.message.connect(self._on_message)
-        self.worker.finished.connect(self._on_finished)
-        self.worker.start(["--worker", self._job_path])
+        return self.runner.start(entries, interactive)
 
     def _set_running(self, running):
         for w in (self.btn_start, self.btn_add, self.btn_remove, self.btn_clear, self.grp_options,
                   self.grp_output, self.act_add):
             w.setEnabled(not running)
-        self.btn_cancel.setEnabled(running)
+        for w in (self.btn_cancel, self.btn_pause, self.tray_pause):
+            w.setEnabled(running)
+        paused = self.runner.paused
+        self.btn_pause.setText(tr("btn_resume" if paused else "btn_pause"))
+        self.tray_pause.setText(tr("btn_resume" if paused else "btn_pause"))
         if running:
             self.btn_open.setEnabled(False)
+            self.lbl_status.setText(resolve(*self._status) + (f" – {tr('st_paused')}" if paused else ""))
 
     def cancel(self):
-        if self.is_running():
-            self._cancelled = True
-            self.worker.kill()
+        self.runner.cancel()
 
-    def _on_message(self, m):
-        t = m.get("t")
-        if t == "log":
-            self.log(resolve(m.get("key", ""), m.get("args")))
-        elif t == "status":
-            self.set_status(m.get("key", ""), m.get("args"))
-        elif t == "progress":
-            self.progress.setValue(int(float(m.get("overall", 0)) * 1000))
-        elif t == "file_done":
-            self._outputs += m.get("outputs", [])
-            self._mark(m.get("index"), QStyle.StandardPixmap.SP_DialogApplyButton)
-        elif t == "file_error":
-            self._failed += 1
-            self._mark(m.get("index"), QStyle.StandardPixmap.SP_MessageBoxWarning)
-        elif t == "done":
-            self._got_done = True
-            self.set_status("st_done", {"ok": m.get("ok", 0), "n": m.get("total", 0)})
-        elif t == "fatal":
-            self._got_done = True
-            self._fatal = m.get("error", "")
-            self.log(m.get("error", ""))
-            self.set_status("st_failed")
+    def toggle_pause(self):
+        self.runner.set_paused(not self.runner.paused)
 
-    def _mark(self, index, pixmap):
-        if index is not None and 0 <= index < self.lst.count():
-            self.lst.item(index).setIcon(self.style().standardIcon(pixmap))
-
-    def _on_finished(self, code, crashed):
-        worker, self.worker = self.worker, None
-        try:
-            os.remove(self._job_path)
-        except OSError:
-            pass
-        self._set_running(False)
+    def _on_finished(self, result):
         self.btn_open.setEnabled(bool(self._outputs))
-        if self._cancelled:
-            self.log(tr("log_cancelled"))
-            self.set_status("st_cancelled")
+        if result["cancelled"]:
             return
-        if not self._got_done:
-            self.log(tr("log_crash", code=code))
-            for line in worker.stderr_lines():
-                self.log("    " + line)
-            if self._device == "cuda":
-                self.cfg["gpu_probe"] = {}
-                settings_store.save(self.cfg)
-                self.log(tr("log_crash_gpu"))
-            self.set_status("st_failed")
-            message(self, QMessageBox.Icon.Critical, APP_DISPLAY_NAME, tr("st_failed"))
+        bad = result["crashed"] or result["fatal"]
+        if not result["interactive"]:   # vom Handy gestartet: kein Fenster, das auf eine Antwort wartet
+            self.notify(tr("st_failed") if bad else tr("msg_finished"))
             return
-        if self._status[0] == "st_failed":
+        if bad:
             message(self, QMessageBox.Icon.Critical, APP_DISPLAY_NAME,
-                    tr("st_failed") + "\n\n" + self._fatal)
-            return
-        self.progress.setValue(1000)
-        if self._failed:
+                    tr("st_failed") + (f"\n\n{result['fatal']}" if result["fatal"] else ""))
+        elif result["failed"]:
             message(self, QMessageBox.Icon.Warning, APP_DISPLAY_NAME,
-                    tr("msg_finished_errors", failed=self._failed))
+                    tr("msg_finished_errors", failed=result["failed"]))
         else:
             message(self, QMessageBox.Icon.Information, APP_DISPLAY_NAME, tr("msg_finished"))
 
@@ -910,32 +911,155 @@ class MainWindow(QMainWindow):
         self.settings_dialog.raise_()
         self.settings_dialog.activateWindow()
 
+    def open_remote(self):
+        from .remote_dialog import RemoteDialog
+        if self.remote_dialog is None:
+            self.remote_dialog = RemoteDialog(self)
+            self.remote_dialog.finished.connect(lambda *_: setattr(self, "remote_dialog", None))
+        self.remote_dialog.show()
+        self.remote_dialog.raise_()
+        self.remote_dialog.activateWindow()
+
+    # ---------------------------------------------------------------- Infobereich
+    def _build_tray(self):
+        self.tray = QSystemTrayIcon(app_icon(), self)
+        self.tray.setToolTip(APP_DISPLAY_NAME)
+        menu = QMenu(self)
+        self.tray_show = menu.addAction("")
+        self.tray_pause = menu.addAction("")
+        self.tray_pause.setEnabled(False)
+        menu.addSeparator()
+        self.tray_quit = menu.addAction("")
+        self.tray.setContextMenu(menu)
+        self.tray_show.triggered.connect(self.show_normal)
+        self.tray_pause.triggered.connect(self.toggle_pause)
+        self.tray_quit.triggered.connect(self.quit_app)
+        self.tray.activated.connect(lambda reason: self.show_normal() if reason in (
+            QSystemTrayIcon.ActivationReason.Trigger, QSystemTrayIcon.ActivationReason.DoubleClick) else None)
+        self._retranslate_tray()
+
+    def _retranslate_tray(self):
+        self.tray_show.setText(tr("tray_show"))
+        self.tray_pause.setText(tr("btn_resume" if self.runner.paused else "btn_pause"))
+        self.tray_quit.setText(tr("menu_quit"))
+
+    def update_tray(self):
+        """Symbol neben der Uhr nur, solange es gebraucht wird (Fernzugriff an oder Fenster ausgeblendet)."""
+        wanted = self.cfg.get("remote_enabled") or self.cfg.get("tray_on_close") or not self.isVisible()
+        self.tray.setVisible(bool(wanted) and QSystemTrayIcon.isSystemTrayAvailable())
+
+    def notify(self, text):
+        if self.tray.isVisible():
+            self.tray.showMessage(APP_DISPLAY_NAME, text, QSystemTrayIcon.MessageIcon.Information, 5000)
+
+    def show_normal(self):
+        self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)
+        self.show()
+        self.raise_()
+        self.activateWindow()
+
+    def quit_app(self):
+        self._really_quit = True
+        self.close()
+        self._really_quit = False  # falls die Rueckfrage verneint wurde
+
     def about(self):
         box = QMessageBox(self)
         box.setWindowTitle(tr("about_title"))
         box.setIconPixmap(app_icon().pixmap(64, 64))
         box.setText(f"<b>{APP_DISPLAY_NAME}</b>")
-        box.setInformativeText(tr("about_text", version=__version__))
+        box.setInformativeText(tr("about_text", version=__version__) + (f"\n\n{EDITION['source_url']}" if EDITION["source_url"] else ""))
         box.addButton(tr("btn_ok"), QMessageBox.ButtonRole.AcceptRole)
         box.exec()
 
     def closeEvent(self, event):
+        if not self._really_quit and self.cfg.get("tray_on_close") and self.tray.isVisible():
+            event.ignore()
+            self.hide()
+            if not getattr(self, "_tray_hint", False):
+                self._tray_hint = True
+                self.notify(tr("tray_running"))
+            return
         if self.is_running():
             answer = message(self, QMessageBox.Icon.Question, APP_DISPLAY_NAME,
                              tr("msg_quit_running"), ("yes", "no"))
             if answer != "yes":
                 event.ignore()
                 return
-            self._cancelled = True
-            self.worker.kill()
-            self.worker.proc.waitForFinished(3000)
+        self.shutdown()
+        super().closeEvent(event)
+        QApplication.quit()
+
+    def shutdown(self):
+        self.remote.stop()
+        self.runner.shutdown()
         self._collect_cfg()
         self.cfg["window_geometry"] = bytes(self.saveGeometry()).hex()
         settings_store.save(self.cfg)
-        if self.settings_dialog is not None:
-            self.settings_dialog.shutdown()
-            self.settings_dialog.close()
-        super().closeEvent(event)
+        for dialog in (self.settings_dialog, self.remote_dialog):
+            if dialog is not None:
+                if hasattr(dialog, "shutdown"):
+                    dialog.shutdown()
+                dialog.close()
+        self.tray.hide()
+
+
+# =========================================================================== Programmstart
+class SingleInstance(QObject):
+    """Nur ein Programm je Benutzer und Datenordner: ein zweiter Start gibt seine Dateien an das erste weiter."""
+
+    received = Signal(list)
+
+    def __init__(self):
+        super().__init__()
+        import hashlib
+        self.name = "transkriptor-" + hashlib.sha256(paths.data_dir().lower().encode("utf-8")).hexdigest()[:16]
+        self.server = None
+
+    def hand_over(self, args) -> bool:
+        """True, wenn schon ein Programm laeuft und die Argumente angekommen sind."""
+        sock = QLocalSocket()
+        sock.connectToServer(self.name)
+        if not sock.waitForConnected(800):
+            return False
+        if paths.IS_WINDOWS:
+            try:  # das laufende Programm darf sein Fenster nach vorn holen
+                import ctypes
+                ctypes.windll.user32.AllowSetForegroundWindow(0xFFFFFFFF)
+            except Exception:
+                pass
+        sock.write((json.dumps(args) + "\n").encode("utf-8"))
+        sock.flush()
+        sock.waitForReadyRead(3000)
+        return True
+
+    def listen(self):
+        QLocalServer.removeServer(self.name)
+        self.server = QLocalServer(self)
+        self.server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
+        self.server.newConnection.connect(self._connected)
+        self.server.listen(self.name)
+
+    def _connected(self):
+        sock = self.server.nextPendingConnection()
+        if sock is None:
+            return
+
+        def read():
+            if not sock.canReadLine():
+                return
+            try:
+                args = json.loads(bytes(sock.readLine()).decode("utf-8"))
+            except ValueError:
+                args = []
+            sock.write(b"ok\n")
+            sock.flush()
+            sock.disconnectFromServer()
+            self.received.emit([a for a in args if isinstance(a, str)] if isinstance(args, list) else [])
+
+        sock.readyRead.connect(read)
+        sock.disconnected.connect(sock.deleteLater)
+        read()
 
 
 def main(argv=None) -> int:
@@ -949,12 +1073,35 @@ def main(argv=None) -> int:
     app.setApplicationName(APP_DISPLAY_NAME)
     app.setApplicationDisplayName(APP_DISPLAY_NAME)
     app.setWindowIcon(app_icon())
+    app.setQuitOnLastWindowClosed(False)  # das Programm kann im Infobereich weiterlaufen
+    argv = list(argv or [])
+    single = SingleInstance()
+    if single.hand_over([os.path.abspath(a) if not a.startswith("-") else a for a in argv]):
+        return 0
+    single.listen()
+    first_start = not os.path.exists(settings_store.settings_path())
     cfg = settings_store.load()
-    lang = i18n.set_language(cfg.get("ui_language") or i18n.DEFAULT_LANGUAGE)
-    if i18n.is_rtl(lang):
-        app.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    if first_start and EDITION["ask_language"] and "--tray" not in argv:
+        dialog = LanguageDialog(cfg["ui_language"])
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            cfg["ui_language"] = dialog.code()
+        settings_store.save(cfg)
+    i18n.set_language(cfg.get("ui_language") or i18n.DEFAULT_LANGUAGE)
+    apply_language()
     win = MainWindow(cfg)
-    win.show()
-    if argv:
-        win.add_paths([a for a in argv if not a.startswith("-")])
+
+    def received(args):
+        if "--tray" not in args:
+            win.show_normal()
+        win.add_paths([a for a in args if not a.startswith("-")])
+
+    single.received.connect(received)
+    if "--tray" not in argv or not QSystemTrayIcon.isSystemTrayAvailable():
+        win.show()
+    win.update_tray()
+    win.add_paths([a for a in argv if not a.startswith("-")])
+    win.remote.restore()
+    QTimer.singleShot(0, win.remote.apply_settings)
+    if paths.IS_WINDOWS:  # Abmelden/Herunterfahren: Einstellungen sichern, Arbeitsprozess beenden
+        app.commitDataRequest.connect(lambda *_: win.shutdown())
     return app.exec()

@@ -1,5 +1,5 @@
 @echo off
-REM Transkriptor (W01 V2) - aus dem Quellcode einrichten (Python 3.12, 64 Bit, im PATH)
+REM Transkriptor - aus dem Quellcode einrichten (Python 3.12, 64 Bit, im PATH)
 REM Fuer normale Nutzung genuegt der Installer aus den GitHub-Releases.
 setlocal
 cd /d "%~dp0"

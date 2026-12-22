@@ -1,43 +1,70 @@
-# Drittanbieter-Komponenten / Third-party components
+# Third-party components
 
-Transkriptor (W01 V2) steht unter der MIT-Lizenz (siehe `LICENSE`). Der Windows-Installer
-enthält bzw. lädt bei Bedarf die folgenden Komponenten. Deren Lizenzen gelten jeweils für
-die betreffende Komponente.
+Transkriptor itself is licensed under the MIT License (see `LICENSE`). The Windows installer contains the
+components below, and some more are downloaded on demand. Each component keeps its own license. The license
+texts are in the folder `licenses` and in the `*.dist-info` folders under `python\Lib\site-packages` of the
+installation.
 
-## Im Installer enthalten
+## Included in the installer
 
-| Komponente | Zweck | Lizenz |
+| Component | Purpose | License |
 |---|---|---|
-| Python 3.12 (embeddable) | Laufzeitumgebung | PSF License |
-| faster-whisper (SYSTRAN) | Whisper-Transkription | MIT |
-| CTranslate2 (OpenNMT) | Rechenkern für Whisper (CPU/GPU) | MIT |
-| PyAV (enthält FFmpeg-Bibliotheken) | Audio/Video lesen | BSD-3-Clause; FFmpeg: LGPL-2.1-or-later |
-| ONNX Runtime (Microsoft) | Sprachaktivitätserkennung (Silero VAD) | MIT |
-| Silero VAD (in faster-whisper) | Erkennung von Sprachabschnitten | MIT |
-| sherpa-onnx (k2-fsa) | Sprechererkennung (Diarisierung) | Apache-2.0 |
-| pyannote segmentation-3.0, ONNX-Export (CNRS) | Sprecher-Segmentierung | MIT |
-| WeSpeaker ResNet34-LM, trainiert auf VoxCeleb | Stimm-Merkmale | CC BY 4.0 (Lizenz des VoxCeleb-Datensatzes, Modell von WeSpeaker) |
-| Qt 6 / PySide6 (The Qt Company) | Benutzeroberfläche, PDF-Ausgabe | LGPL-3.0 (dynamisch gebunden, DLLs austauschbar) |
-| NumPy | Numerik | BSD-3-Clause |
-| tokenizers, huggingface_hub (Hugging Face) | Tokenizer, Modell-Download | Apache-2.0 |
-| tqdm | Fortschrittsmeldungen | MPL-2.0 / MIT |
-| Microsoft Visual C++ Runtime (aus dem PySide6-Paket) | Laufzeitbibliotheken | Microsoft Visual C++ Redistributable |
+| Python 3.12 (embeddable package) | Runtime | PSF License |
+| Qt 6 / PySide6, Shiboken (The Qt Company) | User interface, PDF output | LGPL-3.0 (dynamically linked, the DLLs can be replaced) |
+| FFmpeg 9.0.2, own build | Reading audio and video | LGPL-2.1-or-later, see below |
+| zlib | Compressed audio/video containers | zlib License |
+| PyAV | Python bindings for FFmpeg | BSD-3-Clause |
+| faster-whisper (SYSTRAN) | Whisper transcription | MIT |
+| CTranslate2 (OpenNMT) | Inference engine for Whisper (CPU/GPU) | MIT |
+| Intel oneAPI Math Kernel Library, Intel OpenMP runtime (`libiomp5md.dll`), part of CTranslate2 | CPU computation | Intel Simplified Software License |
+| oneDNN, part of CTranslate2 | CPU computation | Apache-2.0 |
+| NVIDIA cuDNN loader (`cudnn64_9.dll`), part of CTranslate2 | Entry point for GPU computation | NVIDIA cuDNN Software License Agreement |
+| ONNX Runtime (Microsoft) | Voice activity detection, speaker detection | MIT |
+| Silero VAD, part of faster-whisper | Finding the sections that contain speech | MIT |
+| sherpa-onnx (k2-fsa) | Speaker detection (diarization) | Apache-2.0 |
+| pyannote segmentation-3.0, ONNX export (CNRS) | Speaker segmentation | MIT |
+| WeSpeaker ResNet34-LM, trained on VoxCeleb | Voice features | CC BY 4.0 (license of the VoxCeleb dataset, model by WeSpeaker) |
+| cryptography (contains OpenSSL, Apache-2.0), cffi, pycparser | Certificate for remote access | Apache-2.0 or BSD-3-Clause; MIT-0; BSD-3-Clause |
+| segno | QR code for pairing | BSD-3-Clause |
+| NumPy | Numerics | BSD-3-Clause and others, see `numpy-*.dist-info` |
+| tokenizers, huggingface_hub, hf_xet (Hugging Face) | Tokenizer, model download | Apache-2.0 |
+| httpx2, httpcore2, click, fsspec, idna, protobuf | Helper libraries | BSD-3-Clause |
+| anyio, filelock, h11, PyYAML, truststore | Helper libraries | MIT |
+| flatbuffers, packaging | Helper libraries | Apache-2.0; Apache-2.0 or BSD-2-Clause |
+| tqdm | Download progress | MPL-2.0 and MIT |
+| typing_extensions | Helper library | PSF License |
+| Microsoft Visual C++ Runtime, from the PySide6 package | Runtime libraries | Microsoft Visual C++ Redistributable |
 
-## Bei Bedarf heruntergeladen (nicht im Installer)
+### FFmpeg
 
-| Komponente | Quelle | Lizenz |
+The FFmpeg libraries inside the PyAV packages on PyPI contain x264 and x265, which are licensed under the
+GPL. Transkriptor only reads audio and does not need them. The installer therefore contains its own FFmpeg
+build without any GPL parts and without video encoders. FFmpeg reports its license as
+"LGPL version 2.1 or later".
+
+- Source: FFmpeg `n9.0.2` and zlib `v1.3.1`, both unmodified. The source archive is attached to every release
+  that contains the installer (`ffmpeg-9.0.2-zlib-1.3.1-source.tar.gz`).
+- Build: `installer/build_ffmpeg.sh` contains the complete configuration. `installer/swap_ffmpeg.py` puts the
+  libraries in place.
+- Replacing it: the libraries are ordinary DLLs in `python\Lib\site-packages\av.libs`. You can replace them
+  with your own build of the same FFmpeg version.
+
+## Downloaded on demand (not in the installer)
+
+| Component | Source | License |
 |---|---|---|
-| Whisper-Modelle tiny … large-v3 (OpenAI, konvertiert von SYSTRAN) | huggingface.co/Systran | MIT |
-| Whisper large-v3-turbo (OpenAI, konvertiert von Mobius Labs) | huggingface.co/mobiuslabsgmbh | MIT |
+| Whisper models tiny … large-v3 (OpenAI, converted by SYSTRAN) | huggingface.co/Systran | MIT |
+| Whisper large-v3-turbo (OpenAI, converted by Mobius Labs) | huggingface.co/mobiuslabsgmbh | MIT |
 | Whisper Large V3 Turbo – Luxembourgish (Zenter fir d'Lëtzebuerger Sprooch) | huggingface.co/ZLSCompLing | MIT |
-| NVIDIA cuBLAS 12 und cuDNN 9 (optionales GPU-Paket) | pypi.org (offizielle NVIDIA-Pakete) | NVIDIA Software License Agreement |
+| NVIDIA cuBLAS 12 and cuDNN 9 (optional GPU package) | pypi.org (official NVIDIA packages) | NVIDIA Software License Agreement |
 
-Das GPU-Paket wird nur auf ausdrücklichen Wunsch direkt von PyPI geladen, per SHA-256 geprüft
-und ausschließlich lokal verwendet; es wird nicht mit Transkriptor weiterverteilt.
+The GPU package is only downloaded when you ask for it, directly from PyPI, and checked with SHA-256. It is
+used on your computer only and is not redistributed with Transkriptor.
 
-## Namensnennung
+## Attribution
 
-- Sprechererkennung: *pyannote.audio segmentation-3.0* © 2022 CNRS (MIT).
-- Stimm-Merkmale: WeSpeaker-Modell „ResNet34-LM“, trainiert auf VoxCeleb1/2
-  (A. Nagrani, J. S. Chung, A. Zisserman u. a.), lizenziert unter CC BY 4.0.
-- Luxemburgisch: Modell des *Zenter fir d'Lëtzebuerger Sprooch (ZLS)*, MIT.
+- Speaker detection: *pyannote.audio segmentation-3.0*, © 2022 CNRS (MIT).
+- Voice features: WeSpeaker model "ResNet34-LM", trained on VoxCeleb1/2 (A. Nagrani, J. S. Chung,
+  A. Zisserman et al.), licensed under CC BY 4.0.
+- Luxembourgish: model by the *Zenter fir d'Lëtzebuerger Sprooch (ZLS)*, MIT.
+- This software uses libraries from the FFmpeg project under the LGPLv2.1.

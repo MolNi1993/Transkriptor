@@ -61,8 +61,9 @@ def main(job_path: str) -> int:
         return 2
 
     ui_lang = i18n.set_language(job.get("ui_lang", "de"))
-    files = job["files"]
+    files = [f if isinstance(f, dict) else {"path": f} for f in job["files"]]
     n = len(files)
+    first, total = int(job.get("first") or 0), int(job.get("total") or n)  # Zaehlung ueber den ganzen Lauf
     model_name = job["model"]
     language = job.get("language") or engine.MODEL_FORCED_LANGUAGE.get(model_name)
     diarize = bool(job.get("diarize"))
@@ -114,11 +115,13 @@ def main(job_path: str) -> int:
     ok = 0
     read_w = 0.05
     tr_weight = 0.75 if diarize else 0.90
-    for i, path in enumerate(files):
-        name = os.path.basename(path)
+    for i, entry in enumerate(files):
+        path = entry["path"]
+        name = entry.get("name") or os.path.basename(path)
         base, span = i / n, 1.0 / n
-        em.status("st_file", i=i + 1, n=n, name=name)
-        em.log("st_file", i=i + 1, n=n, name=name)
+        em.send(t="file_start", index=i)
+        em.status("st_file", i=first + i + 1, n=total, name=name)
+        em.log("st_file", i=first + i + 1, n=total, name=name)
         started = time.monotonic()
         try:
             em.status("st_reading")
@@ -126,6 +129,8 @@ def main(job_path: str) -> int:
             duration = len(audio) / engine.SAMPLE_RATE
             em.log("log_duration", dur=engine.fmt_ts(duration))
             dur_txt = engine.fmt_ts(duration)
+
+            em.status("st_transcribing", pos=engine.fmt_ts(0), dur=dur_txt)
 
             def on_pos(pos, _base=base, _span=span, _dur=duration, _dt=dur_txt):
                 frac = min(1.0, pos / _dur) if _dur else 0.0
@@ -155,7 +160,7 @@ def main(job_path: str) -> int:
                 model=engine.model_label(model_name), device_label="GPU" if device == "cuda" else "CPU",
                 duration=duration, lines=lines, speakers=speakers,
                 timestamps=bool(job.get("timestamps", True)))
-            out_dir = job.get("out_dir") or os.path.dirname(os.path.abspath(path))
+            out_dir = entry.get("out_dir") or job.get("out_dir") or os.path.dirname(os.path.abspath(path))
             os.makedirs(out_dir, exist_ok=True)
             stem = os.path.splitext(name)[0]
             outputs = []
@@ -167,16 +172,18 @@ def main(job_path: str) -> int:
                 em.log("log_saved", path=p)
             elapsed = max(0.001, time.monotonic() - started)
             em.log("log_file_done", time=engine.fmt_ts(elapsed), speed=round(duration / elapsed, 1))
-            em.send(t="file_done", index=i, outputs=outputs)
+            em.send(t="file_done", index=i, outputs=outputs, duration=duration, language=info.language,
+                    speakers=speakers or 0)
             ok += 1
         except engine.NoAudioError as exc:
             sys.stderr.write(f"no audio: {name}: {exc}\n")
             em.log("log_file_error", name=name, error={"key": "err_no_audio"})
-            em.send(t="file_error", index=i)
+            em.send(t="file_error", index=i, code="no_audio")
         except Exception as exc:
             traceback.print_exc()
-            em.log("log_file_error", name=name, error=f"{type(exc).__name__}: {exc}"[:300])
-            em.send(t="file_error", index=i)
+            text = f"{type(exc).__name__}: {exc}"[:300]
+            em.log("log_file_error", name=name, error=text)
+            em.send(t="file_error", index=i, code="failed", error=text)
         em.progress((i + 1) / n, force=True)
 
     em.send(t="done", ok=ok, total=n)

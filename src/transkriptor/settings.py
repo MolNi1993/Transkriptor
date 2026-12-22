@@ -1,14 +1,14 @@
-"""Persistente Einstellungen (JSON). Erster Start: Oberflaeche auf Deutsch."""
+"""Persistente Einstellungen (JSON)."""
 
 import json
 import os
 import tempfile
 
-from . import paths
+from . import EDITION, paths
 
 DEFAULTS = {
-    "ui_language": "de",          # Standard bei Installation = Deutsch
-    "rec_language": "de",         # Sprache der Aufnahme: auto|de|fr|en|lb
+    "ui_language": EDITION["default_language"],  # Standard bei Installation
+    "rec_language": EDITION["default_recording_language"],  # auto|de|fr|en|lb
     "model": "large-v3",
     "device": "auto",             # auto|cuda|cpu
     "out_format": "both",         # txt|pdf|both
@@ -18,6 +18,13 @@ DEFAULTS = {
     "out_dir": "",
     "gpu_probe": {},              # {"ok": bool, "name": str, "error": str, "key": str}
     "window_geometry": "",
+    # Fernzugriff (Android-App), standardmaessig aus
+    "remote_enabled": False,
+    "remote_lan": True,
+    "remote_tailscale": True,
+    "remote_port": 47867,
+    "remote_keep_awake": False,
+    "tray_on_close": False,
 }
 
 

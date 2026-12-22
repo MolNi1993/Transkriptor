@@ -1,8 +1,11 @@
 """Speicherorte von Einstellungen, Modellen und GPU-Bibliotheken.
 
-Windows:  Einstellungen  %APPDATA%\\Transkriptor (W01 V2)\\settings.json
-          Daten          %LOCALAPPDATA%\\Transkriptor (W01 V2)\\  (models, gpu, jobs)
-Andere:   ~/.config/transkriptor-w01v2  bzw.  ~/.local/share/transkriptor-w01v2
+Windows:  Einstellungen  %APPDATA%\\<Datenordner>\\settings.json
+          Daten          %LOCALAPPDATA%\\<Datenordner>\\  (models, gpu, jobs, inbox, remote)
+Andere:   ~/.config/transkriptor  bzw.  ~/.local/share/transkriptor
+
+Der Datenordner heisst in jeder Version gleich (EDITION["data_dir"]); Ordner frueherer
+Versionen uebernimmt migrate_legacy() beim ersten Start.
 
 Fuer Tests lassen sich beide Orte ueber TRANSKRIPTOR_CONFIG_DIR und
 TRANSKRIPTOR_DATA_DIR umlenken.
@@ -11,7 +14,7 @@ TRANSKRIPTOR_DATA_DIR umlenken.
 import os
 import sys
 
-from . import APP_FOLDER_NAME
+from . import DATA_DIR_NAME, LEGACY_DATA_DIR_NAMES
 
 IS_WINDOWS = sys.platform == "win32"
 
@@ -27,9 +30,9 @@ def config_dir() -> str:
         return _ensure(override)
     if IS_WINDOWS:
         base = os.environ.get("APPDATA") or os.path.expanduser("~")
-        return _ensure(os.path.join(base, APP_FOLDER_NAME))
+        return _ensure(os.path.join(base, DATA_DIR_NAME))
     base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
-    return _ensure(os.path.join(base, "transkriptor-w01v2"))
+    return _ensure(os.path.join(base, "transkriptor"))
 
 
 def data_dir() -> str:
@@ -38,9 +41,30 @@ def data_dir() -> str:
         return _ensure(override)
     if IS_WINDOWS:
         base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-        return _ensure(os.path.join(base, APP_FOLDER_NAME))
+        return _ensure(os.path.join(base, DATA_DIR_NAME))
     base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-    return _ensure(os.path.join(base, "transkriptor-w01v2"))
+    return _ensure(os.path.join(base, "transkriptor"))
+
+
+def migrate_legacy() -> list:
+    """Uebernimmt Einstellungen und Modelle einer frueheren Version (Umbenennen, kein Kopieren)."""
+    moved = []
+    if not IS_WINDOWS or os.environ.get("TRANSKRIPTOR_DATA_DIR"):
+        return moved
+    for var in ("APPDATA", "LOCALAPPDATA"):
+        base = os.environ.get(var)
+        if not base or os.path.exists(os.path.join(base, DATA_DIR_NAME)):
+            continue
+        for old in LEGACY_DATA_DIR_NAMES:
+            source = os.path.join(base, old)
+            if os.path.isdir(source):
+                try:
+                    os.rename(source, os.path.join(base, DATA_DIR_NAME))
+                    moved.append(source)
+                except OSError:
+                    pass  # noch in Benutzung: alte Daten bleiben, wo sie sind
+                break
+    return moved
 
 
 def models_dir() -> str:
@@ -53,6 +77,28 @@ def gpu_dir() -> str:
 
 def jobs_dir() -> str:
     return _ensure(os.path.join(data_dir(), "jobs"))
+
+
+def remote_dir() -> str:
+    return _ensure(os.path.join(data_dir(), "remote"))
+
+
+def inbox_dir() -> str:
+    """Vom Handy gesendete Aufnahmen."""
+    return _ensure(os.path.join(data_dir(), "inbox"))
+
+
+def default_output_dir() -> str:
+    """Zielordner fuer Aufnahmen vom Handy, wenn keiner eingestellt ist: Dokumente\\Transkriptor."""
+    from PySide6.QtCore import QStandardPaths
+    base = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation) or os.path.expanduser("~")
+    return os.path.join(base, "Transkriptor")
+
+
+def program_exe() -> str:
+    """Transkriptor.exe der Installation, sonst der laufende Python-Interpreter."""
+    exe = os.path.join(os.environ.get("TRANSKRIPTOR_HOME") or "", "Transkriptor.exe")
+    return exe if os.path.isfile(exe) else sys.executable
 
 
 def package_dir() -> str:

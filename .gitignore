@@ -25,3 +25,6 @@ settings.json
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# eigene Ausgabe mit anderem Namen (nur lokal)
+/src/transkriptor/edition.json
