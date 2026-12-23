@@ -8,6 +8,8 @@
 * ``server``   – HTTPS-Server (nur Standardbibliothek), läuft in eigenen Threads
 * ``bridge``   – Verbindung zur Oberfläche: Zustand abbilden, Befehle im GUI-Thread ausführen
 * ``winconf``  – Windows: Firewall-Regel, Autostart, Wachhalten
+* ``linuxconf`` – dasselbe für Linux (ufw/firewalld, XDG-Autostart, systemd-inhibit)
+* ``system``   – wählt eines der beiden Module
 
 Der Server ist standardmäßig ausgeschaltet. Schnittstelle: docs/FERNZUGRIFF.md
 """

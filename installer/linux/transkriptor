@@ -1,0 +1,6 @@
+#!/bin/sh
+# Starter der Linux-Pakete (auch AppRun des AppImage). -I schirmt das mitgelieferte Python von der Umgebung ab.
+TRANSKRIPTOR_HOME="$(dirname "$(readlink -f "$0")")"
+TRANSKRIPTOR_PYTHON="$TRANSKRIPTOR_HOME/python/bin/python3.12"
+export TRANSKRIPTOR_HOME TRANSKRIPTOR_PYTHON
+exec "$TRANSKRIPTOR_PYTHON" -I -X utf8 -m transkriptor "$@"

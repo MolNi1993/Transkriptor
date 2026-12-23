@@ -11,6 +11,7 @@ EDITION = {
     "folder": "Transkriptor",               # Programmordner
     "publisher": "MolNi1993",
     "app_id": "MolNi1993.Transkriptor",     # Windows-AppUserModelID (Taskleiste)
+    "linux_app_id": "io.github.molni1993.Transkriptor",  # Name der .desktop-Datei und des Symbols unter Linux
     "data_dir": "Transkriptor",             # versionsunabhaengig: Modelle bleiben bei Updates erhalten
     "legacy_data_dirs": ["Transkriptor (W01 V2)"],  # Datenordner frueherer Versionen
     "default_language": "en",               # Oberflaechensprache beim ersten Start
@@ -18,7 +19,7 @@ EDITION = {
     "ask_language": True,                   # beim ersten Start nach der Sprache fragen
     "remote_app": "Transkriptor Remote",    # Android-App
     "remote_app_url": "https://github.com/MolNi1993/Transkriptor-Remote/releases/latest",
-    "firewall_rule": "Transkriptor Remote",  # Name der Regel in der Windows-Firewall
+    "firewall_rule": "Transkriptor Remote",  # Name der Regel in der Firewall
     "source_url": "https://github.com/MolNi1993/Transkriptor",
     # Installer (installer/build_windows.sh)
     "uninstall_key": "Transkriptor-MolNi1993",

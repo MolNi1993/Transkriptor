@@ -1,9 +1,11 @@
-"""GPU-Unterstuetzung (NVIDIA CUDA) fuer CTranslate2 unter Windows.
+"""GPU-Unterstuetzung (NVIDIA CUDA) fuer CTranslate2 unter Windows und Linux.
 
-CTranslate2 4.9 (CUDA 12.8) laedt cuBLAS 12 und cuDNN 9 zur Laufzeit. Diese
-Bibliotheken sind gross (~1,3 GB Download) und werden deshalb nicht mit dem
-Installer ausgeliefert, sondern auf Wunsch aus den offiziellen NVIDIA-Paketen
-auf PyPI geladen, per SHA-256 geprueft und in den Datenordner entpackt.
+CTranslate2 4.9 (CUDA 12.8) laedt unter Windows cuBLAS 12 und cuDNN 9 zur
+Laufzeit (~1,3 GB Download), unter Linux nur cuBLAS 12 (~0,6 GB; die
+Linux-Pakete von CTranslate2 sind ohne cuDNN gebaut). Die Bibliotheken werden
+deshalb nicht mitgeliefert, sondern auf Wunsch aus den offiziellen
+NVIDIA-Paketen auf PyPI geladen, per SHA-256 geprueft und in den Datenordner
+entpackt.
 
 Ob die GPU wirklich funktioniert, prueft ein eigener Prozess (--gpu-probe),
 damit ein Absturz in nativen Bibliotheken nie das Hauptfenster trifft.
@@ -21,9 +23,9 @@ import zipfile
 
 from . import paths
 
-PACK_VERSION = "cublas-12.9.2.10+cudnn-9.29.0.40"
+PACK_VERSION = "cublas-12.9.2.10+cudnn-9.29.0.40" if paths.IS_WINDOWS else "cublas-12.9.2.10"
 
-PACKAGES = [
+WINDOWS_PACKAGES = [
     {
         "name": "cuBLAS 12.9",
         "url": "https://files.pythonhosted.org/packages/20/e2/fc9a0e985249d873150276d5afb02e39a66817fedbf1a385724393e505ed/nvidia_cublas_cu12-12.9.2.10-py3-none-win_amd64.whl",
@@ -40,7 +42,24 @@ PACKAGES = [
     },
 ]
 
-REQUIRED_DLLS = ("cublas64_12.dll", "cublasLt64_12.dll", "cudnn_ops64_9.dll", "cudnn_cnn64_9.dll")
+LINUX_PACKAGES = [
+    {
+        "name": "cuBLAS 12.9",
+        "url": "https://files.pythonhosted.org/packages/cb/c0/0a517bfe63ccd3b92eb254d264e28fca3c7cab75d07daea315250fb1bf73/nvidia_cublas_cu12-12.9.2.10-py3-none-manylinux_2_27_x86_64.whl",
+        "sha256": "e4f53a8ca8c5d6e8c492d0d0a3d565ecb59a751b19cfdaa4f6da0ab2104c1702",
+        "prefix": "nvidia/cublas/lib/",
+        "skip": ("libnvblas",),
+    },
+]
+# libcublas braucht libcublasLt, deshalb steht diese vorn
+LINUX_LIBS = ("libcublasLt.so.12", "libcublas.so.12")
+
+PACKAGES = WINDOWS_PACKAGES if paths.IS_WINDOWS else LINUX_PACKAGES
+REQUIRED_DLLS = ("cublas64_12.dll", "cublasLt64_12.dll", "cudnn_ops64_9.dll", "cudnn_cnn64_9.dll") if paths.IS_WINDOWS else LINUX_LIBS
+
+
+def _is_library(name: str) -> bool:
+    return name.lower().endswith(".dll") if paths.IS_WINDOWS else ".so." in name
 
 
 class Cancelled(Exception):
@@ -75,9 +94,17 @@ def probe_key() -> str:
 
 def setup_dll_path() -> None:
     """Macht die GPU-Bibliotheken fuer CTranslate2 auffindbar (vor dem Import aufrufen)."""
-    if not paths.IS_WINDOWS or not pack_installed():
+    if not pack_installed():
         return
     d = pack_dir()
+    if not paths.IS_WINDOWS:
+        import ctypes
+        for name in LINUX_LIBS:  # CTranslate2 findet eine schon geladene Bibliothek ueber ihren Namen
+            try:
+                ctypes.CDLL(os.path.join(d, name), mode=ctypes.RTLD_GLOBAL)
+            except OSError as exc:
+                sys.stderr.write(f"{name}: {exc}\n")
+        return
     os.environ["PATH"] = d + os.pathsep + os.environ.get("PATH", "")
     try:
         os.add_dll_directory(d)
@@ -104,7 +131,7 @@ def install(progress, cancelled) -> None:
             with zipfile.ZipFile(wheel) as zf:
                 for info in zf.infolist():
                     name = info.filename
-                    if not (name.startswith(pkg["prefix"]) and name.lower().endswith(".dll")):
+                    if not (name.startswith(pkg["prefix"]) and _is_library(name)):
                         continue
                     base = os.path.basename(name)
                     if any(base.lower().startswith(s) for s in pkg["skip"]):
@@ -178,7 +205,7 @@ def probe_main() -> int:
         rng = np.random.default_rng(0)
         audio = (rng.standard_normal(16000 * 3) * 0.01).astype("float32")
         segments, _ = model.transcribe(audio, language="en", beam_size=1, vad_filter=False)
-        list(segments)  # erzwingt Encoder (cuDNN) und Decoder (cuBLAS)
+        list(segments)  # erzwingt Encoder (Windows: cuDNN) und Decoder (cuBLAS)
         emit(ok=True, name=gpu_name(), key=probe_key())
         return 0
     except Exception as exc:  # pragma: no cover - haengt von Hardware ab

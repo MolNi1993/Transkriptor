@@ -4,3 +4,4 @@
 *.nsi text eol=crlf
 *.png binary
 *.ico binary
+installer/linux/transkriptor text eol=lf

@@ -5,13 +5,14 @@
 <h1 align="center">Transkriptor</h1>
 
 <p align="center">
-  <b>Превращает аудио и видео в текст – локально в Windows 11, с Whisper на процессоре или видеокарте NVIDIA</b><br>
+  <b>Превращает аудио и видео в текст – локально в Windows 11 и Linux, с Whisper на процессоре или видеокарте NVIDIA</b><br>
   метки времени · распознавание говорящих · TXT и PDF · люксембургский · 11 языков интерфейса · управление с Android · без облака
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="Лицензия: MIT" src="https://img.shields.io/badge/License-MIT-blue"></a>
   <img alt="Windows 11 x64" src="https://img.shields.io/badge/Windows-11%20x64-0078D4">
+  <img alt="Linux x86_64" src="https://img.shields.io/badge/Linux-x86__64-FCC624">
   <a href="../../releases/latest"><img alt="Версия 3.0.0" src="https://img.shields.io/badge/Version-3.0.0-success"></a>
   <img alt="Интернет: только для загрузки моделей" src="https://img.shields.io/badge/Internet-model%20download%20only-lightgrey">
 </p>
@@ -33,7 +34,8 @@ Transkriptor превращает записи в текст: совещания
 Результат – файл TXT или PDF, при желании с метками времени и разделением говорящих. Простая структура TXT хорошо подходит для дальнейшей
 обработки, например с помощью ИИ-ассистента.
 
-**Загрузка:** установщик находится на [странице релизов](../../releases/latest). Требуется Windows 11 (64-разрядная); видеокарта NVIDIA необязательна.
+**Загрузка:** [установщик для Windows](../../releases/latest) · [Linux: AppImage и .deb](../../releases/tag/v3.0.0-linux). Требуется Windows 11 (64-разрядная) или
+64-разрядный дистрибутив Linux 2022 года или новее; видеокарта NVIDIA необязательна.
 
 ## Снимки экрана
 
@@ -51,7 +53,11 @@ Transkriptor превращает записи в текст: совещания
 |---|---|
 | ![Настройки](docs/images/ru/settings.png) | ![Настройки: список языков](docs/images/ru/settings-languages.png) |
 
-> Снимки создаёт `tools/screenshots.py` в Windows 11 прямо из интерфейса; файлы, пути, время и адреса на них вымышлены.
+| Linux: главное окно | Linux: удалённый доступ |
+|---|---|
+| ![Linux: главное окно](docs/images/ru/linux.png) | ![Linux: удалённый доступ](docs/images/ru/linux-remote.png) |
+
+> Снимки создаёт `tools/screenshots.py` прямо из интерфейса (в Windows 11, последние два – в Linux); файлы, пути, время и адреса на них вымышлены.
 
 ## Содержание
 
@@ -98,6 +104,8 @@ Transkriptor превращает записи в текст: совещания
 
 ## Установка
 
+### Windows
+
 1. Скачайте **`Transkriptor-v3.0.0-Setup.exe`** со [страницы релизов](../../releases/latest) и запустите.
 2. Программа устанавливается для текущего пользователя, без прав администратора, в `%LOCALAPPDATA%\Programs\Transkriptor` и создаёт ярлыки в меню
    «Пуск» и на рабочем столе. Установщик использует язык Windows (9 языков, иначе английский).
@@ -109,6 +117,26 @@ Python, FFmpeg и всё остальное уже включено. Устан�
 **Обновление с версии 2:** установщик удаляет версию 2. Настройки, модели и пакет GPU переносятся при первом запуске.
 
 Удаление – в *Параметры Windows → Приложения*. Программа спросит, удалить ли также модели и настройки.
+
+### Linux
+
+| Дистрибутив | Файл из [релиза для Linux](../../releases/tag/v3.0.0-linux) |
+|---|---|
+| Debian 12, Ubuntu 22.04, Linux Mint 21 или новее | `transkriptor_3.0.0_amd64.deb` |
+| Fedora, openSUSE, Arch и другие (glibc 2.34 или новее) | `Transkriptor-v3.0.0-linux-x86_64.AppImage` |
+
+**.deb:** установка – `sudo apt install ./transkriptor_3.0.0_amd64.deb`, удаление – `sudo apt remove transkriptor`.
+
+**AppImage:** сделайте файл исполняемым и запустите, установка не нужна:
+
+```bash
+chmod +x Transkriptor-v3.0.0-linux-x86_64.AppImage
+./Transkriptor-v3.0.0-linux-x86_64.AppImage
+./Transkriptor-v3.0.0-linux-x86_64.AppImage --add-to-menu    # по желанию: пункт в меню приложений
+```
+
+Python, FFmpeg и шрифты для всех языков интерфейса уже включены. После удаления программы модели и настройки остаются в
+`~/.local/share/transkriptor` и `~/.config/transkriptor`, пока вы не удалите эти папки.
 
 ## Использование
 
@@ -131,8 +159,8 @@ Python, FFmpeg и всё остальное уже включено. Устан�
 | `small` | 485 МБ | хорошее качество без видеокарты |
 | `base`, `tiny` | 145 / 75 МБ | чтобы попробовать |
 
-Каждая модель один раз загружается при первом использовании в `%LOCALAPPDATA%\Transkriptor\models`. Модели, которые другая программа уже скачала
-через Hugging Face, используются повторно.
+Каждая модель один раз загружается при первом использовании в `%LOCALAPPDATA%\Transkriptor\models` (Windows) или
+`~/.local/share/transkriptor/models` (Linux). Модели, которые другая программа уже скачала через Hugging Face, используются повторно.
 
 Обычный Whisper плохо справляется с **люксембургским**: часто принимает его за немецкий и записывает на слух. Поэтому при выборе люксембургского
 Transkriptor использует модель, дообученную [ZLS](https://huggingface.co/ZLSCompLing/Whisper-Large-V3-Turbo-Luxembourgish-fp16):
@@ -168,8 +196,8 @@ Transkriptor использует модель, дообученную [ZLS](htt
 
 Без дополнительных действий всё считает процессор. Для видеокарты NVIDIA:
 
-1. *Настройки → Ускорение на GPU → Скачать пакет GPU*. Transkriptor загружает с PyPI библиотеки NVIDIA cuBLAS 12 и cuDNN 9 (один раз, около 1,3 ГБ) и
-   проверяет их по SHA-256.
+1. *Настройки → Ускорение на GPU → Скачать пакет GPU*. Transkriptor загружает с PyPI библиотеки NVIDIA cuBLAS 12 и cuDNN 9 (один раз, около 1,3 ГБ; в
+   Linux только cuBLAS, около 0,6 ГБ) и проверяет их по SHA-256.
 2. Затем программа проверяет видеокарту в отдельном процессе и показывает «Состояние: готов – …».
 3. При выборе *Устройство: Автоматически* после этого используется видеокарта.
 
@@ -182,7 +210,8 @@ WhatsApp, управляет транскрипцией и показывает 
 портов.
 
 1. На ПК откройте *Настройки → Удалённый доступ (Android)* и отметьте *Включить удалённый доступ*.
-2. Нажмите *Разрешить в брандмауэре Windows* и подтвердите запрос Windows.
+2. Нажмите *Разрешить в брандмауэре Windows* и подтвердите запрос Windows. В Linux кнопка называется *Разрешить в брандмауэре* и появляется, если
+   включён ufw или firewalld.
 3. Нажмите *Показать QR-код* и отсканируйте его в приложении.
 
 Удалённый доступ по умолчанию выключен, зашифрован и открыт только для подключённых устройств. Подробнее: [docs/REMOTE-ACCESS.md](docs/REMOTE-ACCESS.md) (на английском).
@@ -193,7 +222,8 @@ WhatsApp, управляет транскрипцией и показывает 
 - Transkriptor выходит в сеть только для загрузки моделей (`huggingface.co`) и, по вашему желанию, пакета GPU (`pypi.org`). Телеметрия библиотек
   отключена.
 - Файлы журнала не создаются; журнал существует только в окне программы.
-- Сохраняются настройки (`%APPDATA%\Transkriptor`), а в `%LOCALAPPDATA%\Transkriptor` – модели, пакет GPU и данные для удалённого доступа.
+- Сохраняются настройки (`%APPDATA%\Transkriptor`, в Linux `~/.config/transkriptor`), а в `%LOCALAPPDATA%\Transkriptor` или
+  `~/.local/share/transkriptor` – модели, пакет GPU и данные для удалённого доступа.
 - Метаданные PDF содержат заголовок и название программы, но не имя пользователя.
 
 ## Техника
@@ -211,13 +241,14 @@ flowchart LR
 
 | Часть | Реализация |
 |---|---|
-| Интерфейс | Qt 6 (PySide6), стиль Windows 11, смена языка без перезапуска |
+| Интерфейс | Qt 6 (PySide6), стиль Windows 11, в Linux X11 и Wayland, смена языка без перезапуска |
 | Процессы | транскрипция выполняется в отдельном процессе; сообщения – строки JSON; пауза приостанавливает процесс, отмена завершает его |
 | Чтение звука | PyAV с собственной облегчённой сборкой FFmpeg; повреждённые пакеты пропускаются |
 | Распознавание речи | faster-whisper 1.2 / CTranslate2 4.9, пакетные вычисления на видеокарте |
 | Распознавание говорящих | sherpa-onnx 2.0 с pyannote segmentation-3.0 и WeSpeaker ResNet34-LM, сопоставление по словам |
 | Удалённый доступ | HTTPS-сервер на стандартной библиотеке Python, закреплённый сертификат, подключение по QR-коду |
-| Установщик | встроенный Python 3.12, небольшая программа запуска на C, NSIS; кросс-сборка в Linux |
+| Установщик для Windows | встроенный Python 3.12, небольшая программа запуска на C, NSIS; кросс-сборка в Linux |
+| Пакеты для Linux | автономный Python 3.12, AppImage и .deb из одних и тех же файлов, сборка в контейнере с glibc 2.34 |
 
 Подробно (на немецком): [docs/TECHNIK.md](docs/TECHNIK.md).
 
@@ -230,7 +261,14 @@ install.bat     :: создаёт .venv и устанавливает requiremen
 start.bat       :: запускает программу
 ```
 
-**Сборка установщика** в Linux, например в Ubuntu 24.04:
+**Запуск в Linux** (Python 3.12 или новее):
+
+```bash
+./install.sh    # создаёт .venv и устанавливает requirements.txt
+./start.sh      # запускает программу
+```
+
+**Сборка установщика для Windows** в Linux, например в Ubuntu 24.04:
 
 ```bash
 sudo apt install nsis gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 curl unzip git make nasm
@@ -239,7 +277,13 @@ installer/build_windows.sh       # -> dist/Transkriptor-v3.0.0-Setup.exe
 python tools/check_windows_bundle.py build/windows/stage
 ```
 
-При первом запуске компилируется и FFmpeg (около 10 минут на двух ядрах).
+**Сборка пакетов для Linux** (нужен только Docker или Podman):
+
+```bash
+installer/build_linux.sh         # -> dist/*.AppImage и dist/*.deb
+```
+
+При первом запуске каждой сборки компилируется и FFmpeg (около 10 минут на двух ядрах).
 
 **Тесты** в Linux, без экрана:
 
@@ -248,6 +292,7 @@ pip install -r requirements-dev.txt
 python tools/make_test_media.py testmedia        # синтетические голоса в mp3, aac, mp4, mkv, webm
 python tools/gui_smoke_test.py testmedia tiny    # интерфейс с настоящей транскрипцией
 python tools/remote_test.py                      # удалённый доступ снаружи
+python tools/linux_test.py transkriptor testmedia  # установленный пакет Linux
 ```
 
 ## Структура проекта
@@ -261,8 +306,10 @@ src/transkriptor/        программа
   export.py              TXT и PDF
   gpu.py                 пакет GPU и проверка видеокарты
   i18n.py                тексты на 11 языках
-  remote/                удалённый доступ: HTTPS-сервер, подключение, приём файлов, настройки Windows
+  linux.py               Linux: запуск, шрифты, меню приложений
+  remote/                удалённый доступ: HTTPS-сервер, подключение, приём файлов, настройки Windows и Linux
 installer/               сборка для Windows, сборка FFmpeg, сценарий NSIS, программа запуска
+  linux/                 сборка для Linux: контейнер, AppImage, .deb
 tools/                   тесты, снимки экрана, тестовые записи
 docs/                    техническое описание, удалённый доступ, изображения
 licenses/                тексты лицензий входящих библиотек
@@ -282,3 +329,5 @@ Transkriptor – свободная программа под [лицензие�
 - В тишине в конце записи Whisper иногда придумывает фразу («Спасибо.»).
 - Переводы интерфейса созданы с помощью ИИ. Исправления приветствуются (`src/transkriptor/i18n.py`).
 - В Windows 10 не проверялось.
+- Linux: ускорение на GPU ещё не проверялось с видеокартой NVIDIA. Решает встроенная проверка GPU; если она не проходит, считает процессор.
+- Linux: GNOME показывает значок в области уведомлений только с расширением *AppIndicator* (в Ubuntu оно есть).

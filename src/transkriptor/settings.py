@@ -52,7 +52,7 @@ def save(data: dict) -> None:
     fd, tmp = tempfile.mkstemp(prefix="settings-", suffix=".json", dir=os.path.dirname(target))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump(clean, fh, ensure_ascii=False, indent=2)
+            json.dump(clean, fh, indent=2)
         os.replace(tmp, target)
     except OSError:
         try:

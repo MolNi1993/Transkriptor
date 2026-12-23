@@ -88,15 +88,38 @@ def all_ipv4() -> list[str]:
     return good or seen
 
 
+# Netze von Containern und virtuellen Maschinen: vom Handy aus nicht erreichbar
+VIRTUAL_INTERFACES = ("docker", "br-", "veth", "virbr", "vnet", "lxc", "lxd", "podman", "cni", "flannel", "cali", "vmnet", "vboxnet")
+
+
 def _posix_ipv4() -> list[tuple[str, int]]:
+    """(Adresse, Präfixlänge) aller Schnittstellen über ``ip``; fehlt der Befehl, fragt _ioctl_ipv4 den Kernel."""
     import re
     import subprocess
 
     try:
         txt = subprocess.run(["ip", "-4", "-o", "addr"], capture_output=True, text=True, timeout=5).stdout
+        found = re.findall(r"^\d+:\s+(\S+)\s+inet (\d+\.\d+\.\d+\.\d+)(?: peer \S+?)?/(\d+)", txt, re.M)
     except (OSError, subprocess.SubprocessError):
-        return []
-    return [(a, int(p)) for a, p in re.findall(r"inet (\d+\.\d+\.\d+\.\d+)/(\d+)", txt)]
+        found = _ioctl_ipv4()
+    return [(a, int(p)) for name, a, p in found if not name.startswith(VIRTUAL_INTERFACES)]
+
+
+def _ioctl_ipv4() -> list[tuple[str, str, int]]:
+    import fcntl
+    import struct
+
+    out = []
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        for _index, name in socket.if_nameindex():
+            request = struct.pack("256s", name.encode()[:15])
+            try:
+                addr = fcntl.ioctl(s.fileno(), 0x8915, request)[20:24]  # SIOCGIFADDR
+                mask = fcntl.ioctl(s.fileno(), 0x891B, request)[20:24]  # SIOCGIFNETMASK
+            except OSError:
+                continue  # Schnittstelle ohne IPv4-Adresse
+            out.append((name, socket.inet_ntoa(addr), int.from_bytes(mask, "big").bit_count()))
+    return out
 
 
 def addresses() -> dict[str, list[str]]:

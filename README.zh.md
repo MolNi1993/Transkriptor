@@ -5,13 +5,14 @@
 <h1 align="center">Transkriptor</h1>
 
 <p align="center">
-  <b>把音频和视频转成文字——在 Windows 11 本机运行，使用 Whisper，支持 CPU 或 NVIDIA 显卡</b><br>
+  <b>把音频和视频转成文字——在 Windows 11 和 Linux 本机运行，使用 Whisper，支持 CPU 或 NVIDIA 显卡</b><br>
   时间戳 · 说话人识别 · TXT 与 PDF · 卢森堡语 · 11 种界面语言 · Android 遥控 · 无需云端
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="许可证：MIT" src="https://img.shields.io/badge/License-MIT-blue"></a>
   <img alt="Windows 11 x64" src="https://img.shields.io/badge/Windows-11%20x64-0078D4">
+  <img alt="Linux x86_64" src="https://img.shields.io/badge/Linux-x86__64-FCC624">
   <a href="../../releases/latest"><img alt="版本 3.0.0" src="https://img.shields.io/badge/Version-3.0.0-success"></a>
   <img alt="网络：仅用于下载模型" src="https://img.shields.io/badge/Internet-model%20download%20only-lightgrey">
 </p>
@@ -31,7 +32,7 @@ Transkriptor 把录音变成文字：会议、访谈、讲座、语音备忘录�
 
 结果是 TXT 或 PDF 文件，可以带时间戳并区分说话人。TXT 的格式很简洁，适合继续处理，例如交给 AI 助手。
 
-**下载：** 安装程序在[发布页面](../../releases/latest)。需要 Windows 11（64 位）；NVIDIA 显卡为可选。
+**下载：** [Windows 安装程序](../../releases/latest) · [Linux：AppImage 和 .deb](../../releases/tag/v3.0.0-linux)。需要 Windows 11（64 位）或 2022 年及以后的 64 位 Linux 发行版；NVIDIA 显卡为可选。
 
 ## 屏幕截图
 
@@ -49,7 +50,11 @@ Transkriptor 把录音变成文字：会议、访谈、讲座、语音备忘录�
 |---|---|
 | ![设置](docs/images/zh/settings.png) | ![设置：语言列表](docs/images/zh/settings-languages.png) |
 
-> 这些图片由 `tools/screenshots.py` 在 Windows 11 上直接从界面生成，其中的文件、路径、时间和地址都是虚构的。
+| Linux：主窗口 | Linux：远程访问 |
+|---|---|
+| ![Linux：主窗口](docs/images/zh/linux.png) | ![Linux：远程访问](docs/images/zh/linux-remote.png) |
+
+> 这些图片由 `tools/screenshots.py` 直接从界面生成（在 Windows 11 上，最后两张在 Linux 上），其中的文件、路径、时间和地址都是虚构的。
 
 ## 目录
 
@@ -95,6 +100,8 @@ Transkriptor 把录音变成文字：会议、访谈、讲座、语音备忘录�
 
 ## 安装
 
+### Windows
+
 1. 在[发布页面](../../releases/latest)下载 **`Transkriptor-v3.0.0-Setup.exe`** 并运行。
 2. 程序为当前用户安装到 `%LOCALAPPDATA%\Programs\Transkriptor`，无需管理员权限，并在开始菜单和桌面创建快捷方式。安装界面跟随 Windows 的语言（9 种语言，其余显示英语）。
 3. 首次启动时选择界面语言。
@@ -104,6 +111,25 @@ Python、FFmpeg 等都已包含在内。安装程序没有代码签名，因此 
 **从版本 2 升级：** 安装程序会移除版本 2。首次启动时会接管原有的设置、模型和 GPU 组件包。
 
 卸载：*Windows 设置 → 应用*。卸载时会询问是否同时删除模型和设置。
+
+### Linux
+
+| 发行版 | [Linux 发布页面](../../releases/tag/v3.0.0-linux)中的文件 |
+|---|---|
+| Debian 12、Ubuntu 22.04、Linux Mint 21 或更新版本 | `transkriptor_3.0.0_amd64.deb` |
+| Fedora、openSUSE、Arch 等（glibc 2.34 或更新版本） | `Transkriptor-v3.0.0-linux-x86_64.AppImage` |
+
+**.deb：** 用 `sudo apt install ./transkriptor_3.0.0_amd64.deb` 安装，用 `sudo apt remove transkriptor` 卸载。
+
+**AppImage：** 将文件设为可执行后直接启动，无需安装：
+
+```bash
+chmod +x Transkriptor-v3.0.0-linux-x86_64.AppImage
+./Transkriptor-v3.0.0-linux-x86_64.AppImage
+./Transkriptor-v3.0.0-linux-x86_64.AppImage --add-to-menu    # 可选：添加到应用程序菜单
+```
+
+Python、FFmpeg 以及所有界面语言的字体都已包含在内。卸载后，模型和设置仍保留在 `~/.local/share/transkriptor` 和 `~/.config/transkriptor` 中，直到你删除这些文件夹。
 
 ## 使用方法
 
@@ -125,7 +151,7 @@ Python、FFmpeg 等都已包含在内。安装程序没有代码签名，因此 
 | `small` | 485 MB | 没有显卡时质量良好 |
 | `base`、`tiny` | 145 / 75 MB | 试用 |
 
-每个模型在首次使用时下载一次，保存到 `%LOCALAPPDATA%\Transkriptor\models`。其他程序已通过 Hugging Face 下载的模型会直接使用。
+每个模型在首次使用时下载一次，保存到 `%LOCALAPPDATA%\Transkriptor\models`（Windows）或 `~/.local/share/transkriptor/models`（Linux）。其他程序已通过 Hugging Face 下载的模型会直接使用。
 
 标准 Whisper 不擅长**卢森堡语**：常把它当成德语，并按发音拼写。因此选择“卢森堡语”后，Transkriptor 会使用由 [ZLS](https://huggingface.co/ZLSCompLing/Whisper-Large-V3-Turbo-Luxembourgish-fp16) 微调的模型：
 
@@ -159,7 +185,7 @@ TXT 文件采用 UTF-8 编码。PDF 文件为 A4，内嵌所有文字系统的�
 
 默认全部由 CPU 计算。如果有 NVIDIA 显卡：
 
-1. *设置 → GPU 加速 → 下载 GPU 组件包*。Transkriptor 从 PyPI 下载 NVIDIA 的 cuBLAS 12 和 cuDNN 9（一次性，约 1.3 GB），并用 SHA-256 校验。
+1. *设置 → GPU 加速 → 下载 GPU 组件包*。Transkriptor 从 PyPI 下载 NVIDIA 的 cuBLAS 12 和 cuDNN 9（一次性，约 1.3 GB；Linux 上只需 cuBLAS，约 0.6 GB），并用 SHA-256 校验。
 2. 随后在独立进程中测试显卡，并显示“状态：就绪——…”。
 3. 此后在 *计算设备：自动* 下就会使用显卡。
 
@@ -170,7 +196,7 @@ TXT 文件采用 UTF-8 编码。PDF 文件为 A4，内嵌所有文字系统的�
 Android 应用 [Transkriptor Remote](https://github.com/MolNi1993/Transkriptor-Remote) 可以把录音机、相册或 WhatsApp 中的录音发送到电脑、控制转写并显示完成的文字。在家通过 Wi-Fi 直接连接，外出时通过 Tailscale 连接，无需端口转发。
 
 1. 在电脑上打开 *设置 → 远程访问（Android）*，勾选 *开启远程访问*。
-2. 点击 *在 Windows 防火墙中放行*，并确认 Windows 的提示。
+2. 点击 *在 Windows 防火墙中放行*，并确认 Windows 的提示。在 Linux 上，按钮名为 *在防火墙中放行*，仅在 ufw 或 firewalld 启用时显示。
 3. 点击 *显示二维码*，在应用中扫描。
 
 远程访问默认关闭，连接经过加密，只允许已配对的设备。详情（英语）：[docs/REMOTE-ACCESS.md](docs/REMOTE-ACCESS.md)。
@@ -180,7 +206,7 @@ Android 应用 [Transkriptor Remote](https://github.com/MolNi1993/Transkriptor-R
 - 音频、视频和文字只在你的电脑上处理。
 - Transkriptor 只在下载模型（`huggingface.co`）以及按需下载 GPU 组件包（`pypi.org`）时联网。所用库的遥测已关闭。
 - 不写日志文件；日志只存在于窗口中。
-- 会保存的内容：设置（`%APPDATA%\Transkriptor`），以及 `%LOCALAPPDATA%\Transkriptor` 中的模型、GPU 组件包和远程访问数据。
+- 会保存的内容：设置（`%APPDATA%\Transkriptor`，Linux 上为 `~/.config/transkriptor`），以及 `%LOCALAPPDATA%\Transkriptor` 或 `~/.local/share/transkriptor` 中的模型、GPU 组件包和远程访问数据。
 - PDF 元数据包含标题和程序名称，不包含用户名。
 
 ## 技术
@@ -198,13 +224,14 @@ flowchart LR
 
 | 部分 | 实现方式 |
 |---|---|
-| 界面 | Qt 6（PySide6），Windows 11 原生外观，切换语言无需重启 |
+| 界面 | Qt 6（PySide6），Windows 11 原生外观，Linux 上支持 X11 和 Wayland，切换语言无需重启 |
 | 进程 | 转写在独立进程中运行；消息为 JSON 行；暂停会挂起进程，取消会结束进程 |
 | 读取音频 | PyAV 加自行编译的精简版 FFmpeg；跳过损坏的数据包 |
 | 语音识别 | faster-whisper 1.2 / CTranslate2 4.9，在显卡上批量推理 |
 | 说话人识别 | sherpa-onnx 2.0，使用 pyannote segmentation-3.0 和 WeSpeaker ResNet34-LM，逐词对应 |
 | 远程访问 | 基于 Python 标准库的 HTTPS 服务器，固定证书，二维码配对 |
-| 安装程序 | 内嵌 Python 3.12，小型 C 启动器，NSIS；在 Linux 上交叉构建 |
+| Windows 安装程序 | 内嵌 Python 3.12，小型 C 启动器，NSIS；在 Linux 上交叉构建 |
+| Linux 软件包 | 独立的 Python 3.12，AppImage 和 .deb 使用相同的文件，在 glibc 2.34 的容器中构建 |
 
 详细说明（德语）：[docs/TECHNIK.md](docs/TECHNIK.md)。
 
@@ -217,7 +244,14 @@ install.bat     :: 创建 .venv 并安装 requirements.txt
 start.bat       :: 启动程序
 ```
 
-**构建安装程序**，在 Linux 上进行，例如 Ubuntu 24.04：
+**在 Linux 上运行**（Python 3.12 或更新版本）：
+
+```bash
+./install.sh    # 创建 .venv 并安装 requirements.txt
+./start.sh      # 启动程序
+```
+
+**构建 Windows 安装程序**，在 Linux 上进行，例如 Ubuntu 24.04：
 
 ```bash
 sudo apt install nsis gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 curl unzip git make nasm
@@ -226,7 +260,13 @@ installer/build_windows.sh       # -> dist/Transkriptor-v3.0.0-Setup.exe
 python tools/check_windows_bundle.py build/windows/stage
 ```
 
-第一次构建时还会编译 FFmpeg（双核约 10 分钟）。
+**构建 Linux 软件包**（只需 Docker 或 Podman）：
+
+```bash
+installer/build_linux.sh         # -> dist/*.AppImage 和 dist/*.deb
+```
+
+每种构建第一次运行时还会编译 FFmpeg（双核约 10 分钟）。
 
 **测试**，在 Linux 上进行，无需显示器：
 
@@ -235,6 +275,7 @@ pip install -r requirements-dev.txt
 python tools/make_test_media.py testmedia        # 合成语音，mp3、aac、mp4、mkv、webm
 python tools/gui_smoke_test.py testmedia tiny    # 界面测试，包含真实转写
 python tools/remote_test.py                      # 从外部测试远程访问
+python tools/linux_test.py transkriptor testmedia  # 已安装的 Linux 软件包
 ```
 
 ## 项目结构
@@ -248,8 +289,10 @@ src/transkriptor/        程序
   export.py              TXT 和 PDF
   gpu.py                 GPU 组件包与显卡测试
   i18n.py                11 种语言的文本
-  remote/                远程访问：HTTPS 服务器、配对、接收文件夹、Windows 设置
+  linux.py               Linux：启动、字体、应用程序菜单
+  remote/                远程访问：HTTPS 服务器、配对、接收文件夹、Windows 与 Linux 设置
 installer/               Windows 构建、FFmpeg 构建、NSIS 脚本、启动器
+  linux/                 Linux 构建：容器、AppImage、.deb
 tools/                   测试、屏幕截图、测试录音
 docs/                    技术说明、远程访问、图片
 licenses/                随附库的许可证文本
@@ -266,3 +309,5 @@ Transkriptor 是自由软件，采用 [MIT 许可证](LICENSE)。模型、Qt、F
 - 录音结尾静音时，Whisper 偶尔会凭空写出一句话（如“谢谢”）。
 - 界面翻译由 AI 完成，欢迎指正（`src/transkriptor/i18n.py`）。
 - 未在 Windows 10 上测试。
+- Linux：GPU 加速尚未在 NVIDIA 显卡上试过，由内置的 GPU 测试决定；测试失败时由 CPU 计算。
+- Linux：GNOME 需要安装 *AppIndicator* 扩展才会显示通知区域图标（Ubuntu 已自带）。

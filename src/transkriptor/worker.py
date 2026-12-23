@@ -118,6 +118,7 @@ def main(job_path: str) -> int:
     for i, entry in enumerate(files):
         path = entry["path"]
         name = entry.get("name") or os.path.basename(path)
+        name = name.encode("utf-8", "replace").decode("utf-8")  # Linux: Namen, die kein gueltiges UTF-8 sind
         base, span = i / n, 1.0 / n
         em.send(t="file_start", index=i)
         em.status("st_file", i=first + i + 1, n=total, name=name)

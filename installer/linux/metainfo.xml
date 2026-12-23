@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.molni1993.Transkriptor</id>
+  <name>Transkriptor</name>
+  <summary>Turn audio and video into text, locally on your computer</summary>
+  <summary xml:lang="de">Audio und Video in Text umwandeln, lokal auf dem eigenen Rechner</summary>
+  <summary xml:lang="fr">Convertir l’audio et la vidéo en texte, en local sur votre ordinateur</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.molni1993">
+    <name>MolNi1993</name>
+  </developer>
+  <description>
+    <p>Transkriptor turns recordings into text: meetings, interviews, lectures, voice notes, videos. Everything is computed on your own computer. There is no cloud, no account and no telemetry.</p>
+    <ul>
+      <li>Timestamps and speaker detection</li>
+      <li>TXT and PDF output</li>
+      <li>A dedicated model for Luxembourgish</li>
+      <li>CPU or NVIDIA GPU</li>
+      <li>Remote control from an Android phone</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.molni1993.Transkriptor.desktop</launchable>
+  <url type="homepage">https://github.com/MolNi1993/Transkriptor</url>
+  <url type="bugtracker">https://github.com/MolNi1993/Transkriptor/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/MolNi1993/Transkriptor/main/docs/images/en/linux.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="2026-12-23"/>
+  </releases>
+</component>

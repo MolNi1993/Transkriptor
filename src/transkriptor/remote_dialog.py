@@ -1,4 +1,4 @@
-"""Dialog „Fernzugriff“: Zugriffswege, Kopplung per QR-Code, Geräte, Windows-Einstellungen."""
+"""Dialog „Fernzugriff“: Zugriffswege, Kopplung per QR-Code, Geräte, Einstellungen des Systems."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSizePolicy,
     QSpinBox,
+    QSystemTrayIcon,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -31,9 +32,9 @@ from . import APP_DISPLAY_NAME, EDITION
 from . import settings as settings_store
 from .flow import fit_wrapped_labels, flow_widget
 from .i18n import get_language, tr
-from .remote import netinfo, winconf
+from .remote import netinfo
+from .remote.system import system
 
-TAILSCALE_URL = "https://tailscale.com/download/windows"
 QR_SIZE = 280
 
 
@@ -120,18 +121,19 @@ class RemoteDialog(QDialog):
         gl.setColumnStretch(1, 1)
         left.addWidget(g)
 
-        # --- Windows
-        g = QGroupBox("Windows")
+        # --- Windows bzw. Linux
+        g = QGroupBox(system.GROUP_TITLE)
         wl = QVBoxLayout(g)
         self.lbl_fw = self._hint()
         self.btn_fw = QPushButton(tr("rem_fw"))
         wl.addWidget(self.lbl_fw)
         wl.addWidget(self.btn_fw, 0, Qt.AlignLeading)
         self.chk_auto = QCheckBox(tr("rem_autostart"))
-        self.chk_auto.setChecked(winconf.autostart_enabled())
-        self.chk_auto.setEnabled(winconf.IS_WIN)
+        self.chk_auto.setChecked(system.autostart_enabled())
+        self.chk_auto.setEnabled(system.AUTOSTART)
         self.chk_close = QCheckBox(tr("rem_tray"))
         self.chk_close.setChecked(settings["tray_on_close"])
+        self.chk_close.setEnabled(QSystemTrayIcon.isSystemTrayAvailable())  # GNOME hat ohne Erweiterung keinen Infobereich
         self.chk_awake = QCheckBox(tr("rem_awake"))
         self.chk_awake.setChecked(settings["remote_keep_awake"])
         for c in (self.chk_auto, self.chk_close, self.chk_awake):
@@ -191,7 +193,7 @@ class RemoteDialog(QDialog):
         self.chk_awake.toggled.connect(self._apply)
         self.chk_close.toggled.connect(self._apply)
         self.chk_auto.toggled.connect(self._autostart)
-        self.btn_ts.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(TAILSCALE_URL)))
+        self.btn_ts.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(system.TAILSCALE_URL)))
         self.btn_app.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(EDITION["remote_app_url"])))
         self.btn_fw.clicked.connect(self._firewall)
         self.btn_pair.clicked.connect(self._start_pairing)
@@ -201,6 +203,7 @@ class RemoteDialog(QDialog):
         bridge.paired.connect(self._paired)
 
         self._message = ""
+        self._fw_waiting = False
         self.timer = QTimer(self)
         self.timer.setInterval(1000)
         self.timer.timeout.connect(self._tick)
@@ -258,13 +261,11 @@ class RemoteDialog(QDialog):
             w.setEnabled(self.s["remote_enabled"])
 
     def _refresh_firewall(self) -> None:
-        ok = winconf.firewall_rule_present()
-        if ok:
-            self.lbl_fw.setText(tr("rem_fw_ok"))
-        else:
-            self.lbl_fw.setText(tr("rem_fw_hint"))
+        name = system.firewall_name()
+        ok = system.firewall_rule_present(self.s["remote_port"]) if name else True
+        self.lbl_fw.setText(tr("rem_fw_ok" if ok else "rem_fw_hint", name=name) if name else tr("rem_fw_none"))
         self.btn_fw.setVisible(not ok)
-        self.btn_fw.setEnabled(winconf.IS_WIN)
+        self.btn_fw.setEnabled(system.can_open_firewall() and not self._fw_waiting)
 
     def _refresh_devices(self) -> None:
         devs = self.bridge.store.devices()
@@ -315,6 +316,9 @@ class RemoteDialog(QDialog):
 
     def _tick(self) -> None:
         self._refresh_pairing()
+        if self._fw_waiting and not system.firewall_pending():  # Linux: Passwortabfrage ist beantwortet
+            self._fw_waiting = False
+            self._refresh_firewall()
         self._ticks += 1
         if self._ticks % 3 == 0:
             self._refresh_devices()
@@ -341,12 +345,14 @@ class RemoteDialog(QDialog):
 
     def _autostart(self, on: bool) -> None:
         try:
-            winconf.set_autostart(on)
+            system.set_autostart(on)
         except OSError as e:
             QMessageBox.warning(self, APP_DISPLAY_NAME, str(e.strerror or e))
 
     def _firewall(self) -> None:
-        if winconf.open_firewall():
+        if system.open_firewall(self.s["remote_port"]):
+            self._fw_waiting = system.firewall_pending()
+            self._refresh_firewall()
             for ms in (2000, 5000, 9000):
                 QTimer.singleShot(ms, self, self._refresh_firewall)
 

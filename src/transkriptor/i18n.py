@@ -9,6 +9,8 @@ rechts nach links dargestellt.
 Fehlt ein Schluessel in einer Sprache, wird Englisch und danach Deutsch verwendet.
 """
 
+import sys
+
 DEFAULT_LANGUAGE = "de"
 
 # Reihenfolge der Auswahlliste: (Code, Eigenname der Sprache)
@@ -1374,6 +1376,101 @@ STRINGS = {
     },
 }
 
+# Texte, die unter Linux anders lauten
+LINUX_STRINGS = {
+    "de": {
+        "rem_fw": "Firewall freigeben …",
+        "rem_fw_ok": "Die Firewall ({name}) lässt Ihr eigenes Netz und Tailscale zu.",
+        "rem_fw_hint": "Falls sich das Handy nicht verbinden kann: Firewall ({name}) für das eigene Netz und Tailscale freigeben. Dafür wird das Administratorpasswort abgefragt.",
+        "rem_fw_none": "Keine aktive Firewall gefunden (ufw, firewalld).",
+        "rem_autostart": "Bei der Anmeldung starten (im Infobereich)",
+        "set_gpu_info": "Für die Grafikkarte wird die NVIDIA-Bibliothek cuBLAS benötigt (einmaliger Download, ca. 0,6 GB). Ohne GPU läuft alles auf der CPU.",
+    },
+    "en": {
+        "rem_fw": "Allow through the firewall …",
+        "rem_fw_ok": "The firewall ({name}) allows your own network and Tailscale.",
+        "rem_fw_hint": "If your phone can’t connect: allow your own network and Tailscale through the firewall ({name}). You will be asked for the administrator password.",
+        "rem_fw_none": "No active firewall found (ufw, firewalld).",
+        "rem_autostart": "Start at login (in the notification area)",
+        "set_gpu_info": "The graphics card needs NVIDIA’s cuBLAS library (one-time download, approx. 0.6 GB). Without a GPU, everything runs on the CPU.",
+    },
+    "zh": {
+        "rem_fw": "在防火墙中放行 …",
+        "rem_fw_ok": "防火墙（{name}）已允许您的网络和 Tailscale。",
+        "rem_fw_hint": "如果手机无法连接：请在防火墙（{name}）中放行您的网络和 Tailscale。系统会要求输入管理员密码。",
+        "rem_fw_none": "未发现已启用的防火墙（ufw、firewalld）。",
+        "rem_autostart": "登录时启动（在通知区域）",
+        "set_gpu_info": "使用显卡需要 NVIDIA 的 cuBLAS 库（一次性下载，约 0.6 GB）。没有 GPU 时，所有处理都在 CPU 上运行。",
+    },
+    "hi": {
+        "rem_fw": "फ़ायरवॉल में अनुमति दें …",
+        "rem_fw_ok": "फ़ायरवॉल ({name}) आपके अपने नेटवर्क और Tailscale को अनुमति देता है।",
+        "rem_fw_hint": "अगर फ़ोन कनेक्ट नहीं हो पाता: फ़ायरवॉल ({name}) में अपने नेटवर्क और Tailscale को अनुमति दें। एडमिनिस्ट्रेटर का पासवर्ड माँगा जाएगा।",
+        "rem_fw_none": "कोई सक्रिय फ़ायरवॉल नहीं मिला (ufw, firewalld)।",
+        "rem_autostart": "लॉगिन करने पर शुरू करें (सूचना क्षेत्र में)",
+        "set_gpu_info": "ग्राफ़िक्स कार्ड के लिए NVIDIA की cuBLAS लाइब्रेरी आवश्यक है (एक बार डाउनलोड, लगभग 0.6 GB)। GPU के बिना सब कुछ CPU पर चलता है।",
+    },
+    "es": {
+        "rem_fw": "Permitir en el firewall …",
+        "rem_fw_ok": "El firewall ({name}) permite su propia red y Tailscale.",
+        "rem_fw_hint": "Si el teléfono no puede conectarse: permita su propia red y Tailscale en el firewall ({name}). Se le pedirá la contraseña de administrador.",
+        "rem_fw_none": "No se ha encontrado ningún firewall activo (ufw, firewalld).",
+        "rem_autostart": "Iniciar al abrir la sesión (en el área de notificación)",
+        "set_gpu_info": "La tarjeta gráfica necesita la biblioteca cuBLAS de NVIDIA (descarga única, aprox. 0,6 GB). Sin GPU, todo funciona en la CPU.",
+    },
+    "fr": {
+        "rem_fw": "Autoriser dans le pare-feu …",
+        "rem_fw_ok": "Le pare-feu ({name}) autorise votre réseau et Tailscale.",
+        "rem_fw_hint": "Si le téléphone n’arrive pas à se connecter : autorisez votre réseau et Tailscale dans le pare-feu ({name}). Le mot de passe administrateur vous sera demandé.",
+        "rem_fw_none": "Aucun pare-feu actif trouvé (ufw, firewalld).",
+        "rem_autostart": "Démarrer à l’ouverture de session (dans la zone de notification)",
+        "set_gpu_info": "La carte graphique nécessite la bibliothèque NVIDIA cuBLAS (téléchargement unique, environ 0,6 Go). Sans GPU, tout fonctionne sur le CPU.",
+    },
+    "ar": {
+        "rem_fw": "السماح في جدار الحماية …",
+        "rem_fw_ok": "يسمح جدار الحماية ({name}) لشبكتك ولـ Tailscale.",
+        "rem_fw_hint": "إذا تعذّر على الهاتف الاتصال: اسمح لشبكتك ولـ Tailscale في جدار الحماية ({name}). ستُطلب منك كلمة مرور المسؤول.",
+        "rem_fw_none": "لم يُعثر على جدار حماية نشط (ufw، firewalld).",
+        "rem_autostart": "التشغيل عند تسجيل الدخول (في منطقة الإعلام)",
+        "set_gpu_info": "تحتاج بطاقة الرسوميات إلى مكتبة cuBLAS من NVIDIA (تنزيل لمرة واحدة، نحو 0.6 غيغابايت). من دون GPU يعمل كل شيء على CPU.",
+    },
+    "bn": {
+        "rem_fw": "ফায়ারওয়ালে অনুমতি দিন …",
+        "rem_fw_ok": "ফায়ারওয়াল ({name}) আপনার নিজের নেটওয়ার্ক ও Tailscale-কে অনুমতি দেয়।",
+        "rem_fw_hint": "ফোন সংযোগ করতে না পারলে: ফায়ারওয়ালে ({name}) আপনার নিজের নেটওয়ার্ক ও Tailscale-কে অনুমতি দিন। অ্যাডমিনিস্ট্রেটরের পাসওয়ার্ড চাওয়া হবে।",
+        "rem_fw_none": "কোনো সক্রিয় ফায়ারওয়াল পাওয়া যায়নি (ufw, firewalld)।",
+        "rem_autostart": "লগইন করার সময় চালু করুন (নোটিফিকেশন এলাকায়)",
+        "set_gpu_info": "গ্রাফিক্স কার্ডের জন্য NVIDIA-র cuBLAS লাইব্রেরি প্রয়োজন (একবারের ডাউনলোড, প্রায় 0.6 GB)। GPU ছাড়া সবকিছু CPU-তে চলে।",
+    },
+    "pt": {
+        "rem_fw": "Permitir na firewall …",
+        "rem_fw_ok": "A firewall ({name}) permite a sua rede e o Tailscale.",
+        "rem_fw_hint": "Se o telemóvel não conseguir ligar-se: permita a sua rede e o Tailscale na firewall ({name}). Será pedida a palavra-passe de administrador.",
+        "rem_fw_none": "Nenhuma firewall ativa encontrada (ufw, firewalld).",
+        "rem_autostart": "Iniciar ao entrar na sessão (na área de notificação)",
+        "set_gpu_info": "A placa gráfica precisa da biblioteca cuBLAS da NVIDIA (transferência única, cerca de 0,6 GB). Sem GPU, tudo funciona na CPU.",
+    },
+    "ru": {
+        "rem_fw": "Разрешить в брандмауэре …",
+        "rem_fw_ok": "Брандмауэр ({name}) пропускает вашу сеть и Tailscale.",
+        "rem_fw_hint": "Если телефон не может подключиться: разрешите в брандмауэре ({name}) свою сеть и Tailscale. Система запросит пароль администратора.",
+        "rem_fw_none": "Активный брандмауэр не найден (ufw, firewalld).",
+        "rem_autostart": "Запускать при входе в систему (в области уведомлений)",
+        "set_gpu_info": "Для видеокарты нужна библиотека NVIDIA cuBLAS (однократная загрузка, около 0,6 ГБ). Без GPU всё работает на ЦП.",
+    },
+    "ur": {
+        "rem_fw": "فائر وال میں اجازت دیں …",
+        "rem_fw_ok": "فائر وال ({name}) آپ کے اپنے نیٹ ورک اور Tailscale کو اجازت دیتی ہے۔",
+        "rem_fw_hint": "اگر فون منسلک نہ ہو سکے: فائر وال ({name}) میں اپنے نیٹ ورک اور Tailscale کو اجازت دیں۔ منتظم کا پاس ورڈ مانگا جائے گا۔",
+        "rem_fw_none": "کوئی فعال فائر وال نہیں ملی (ufw، firewalld)۔",
+        "rem_autostart": "لاگ ان کرنے پر شروع کریں (اطلاعات کے حصے میں)",
+        "set_gpu_info": "گرافکس کارڈ کے لیے NVIDIA کی cuBLAS لائبریری درکار ہے (ایک بار ڈاؤن لوڈ، تقریباً 0.6 GB)۔ GPU کے بغیر سب کچھ CPU پر چلتا ہے۔",
+    },
+}
+if sys.platform != "win32":
+    for _code, _texts in LINUX_STRINGS.items():
+        STRINGS[_code].update(_texts)
+
 _current = DEFAULT_LANGUAGE
 
 
@@ -1396,11 +1493,18 @@ def is_rtl(code: str = None) -> bool:
     return (code or _current) in RTL_LANGUAGES
 
 
-# Windows-Schriften je Sprache: ohne passende Hauptschrift mischt Windows die Zeichen aus mehreren Schriften
+# Schriften je Sprache: ohne passende Hauptschrift mischt Windows die Zeichen aus mehreren Schriften,
+# und Linux zeigt chinesische Zeichen je nach Einrichtung in ihrer japanischen Form
 FONT_FAMILIES = {
     "zh": ["Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI"],
     "hi": ["Nirmala UI", "Segoe UI"],
     "bn": ["Nirmala UI", "Segoe UI"],
+} if sys.platform == "win32" else {
+    "zh": ["Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC"],
+    "hi": ["Noto Sans Devanagari"],
+    "bn": ["Noto Sans Bengali"],
+    "ar": ["Noto Sans Arabic"],
+    "ur": ["Noto Sans Arabic"],
 }
 
 

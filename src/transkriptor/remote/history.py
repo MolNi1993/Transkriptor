@@ -36,7 +36,7 @@ class History:
             tmp = self.path.with_suffix(".tmp")
             try:
                 self.path.parent.mkdir(parents=True, exist_ok=True)
-                tmp.write_text(json.dumps(self._items, ensure_ascii=False), encoding="utf-8")
+                tmp.write_text(json.dumps(self._items), encoding="utf-8")
                 tmp.replace(self.path)
             except OSError:
                 log.warning("Transkriptliste konnte nicht gespeichert werden")

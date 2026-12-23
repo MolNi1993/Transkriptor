@@ -2,6 +2,19 @@
 
 [English](CHANGELOG.md) · **Deutsch**
 
+## 3.0.0 für Linux – 2026-12-23
+
+Erste Version für Linux, mit denselben Funktionen wie Version 3.0.0 für Windows.
+
+- **Zwei Pakete:** AppImage für alle verbreiteten Distributionen (glibc 2.34 oder neuer) und .deb für Debian, Ubuntu und Linux Mint. Python, ein
+  FFmpeg ohne GPL-Teile und Schriften für alle Oberflächensprachen sind enthalten.
+- **GPU-Paket:** Unter Linux wird nur cuBLAS gebraucht, etwa 0,6 GB statt 1,3 GB.
+- **Fernzugriff:** gibt ufw oder firewalld auf Knopfdruck frei, nur für das eigene Netz und Tailscale; startet bei der Anmeldung; verhindert den
+  Bereitschaftsmodus über systemd. Netze von Containern und virtuellen Maschinen erscheinen nicht mehr im QR-Code.
+- X11 und Wayland, helles und dunkles Aussehen der Arbeitsumgebung, „Öffnen mit“ für Audio- und Videodateien.
+- Der Arbeitsprozess endet zusammen mit dem Programm, auch wenn dieses abstürzt oder die Transkription angehalten ist.
+- Dateinamen, die kein gültiges UTF-8 sind, werden verarbeitet.
+
 ## 3.0.0 – 2026-12-22
 
 ### Neu

@@ -2,7 +2,8 @@
 
 Windows:  Einstellungen  %APPDATA%\\<Datenordner>\\settings.json
           Daten          %LOCALAPPDATA%\\<Datenordner>\\  (models, gpu, jobs, inbox, remote)
-Andere:   ~/.config/transkriptor  bzw.  ~/.local/share/transkriptor
+Linux:    Einstellungen  ~/.config/transkriptor/settings.json      (oder $XDG_CONFIG_HOME)
+          Daten          ~/.local/share/transkriptor/              (oder $XDG_DATA_HOME)
 
 Der Datenordner heisst in jeder Version gleich (EDITION["data_dir"]); Ordner frueherer
 Versionen uebernimmt migrate_legacy() beim ersten Start.
@@ -101,6 +102,25 @@ def program_exe() -> str:
     return exe if os.path.isfile(exe) else sys.executable
 
 
+def appimage() -> str:
+    """Linux: Pfad der AppImage-Datei, aus der dieses Programm laeuft, sonst ""."""
+    file, mount = os.environ.get("APPIMAGE"), os.environ.get("APPDIR")
+    # beide Variablen erben auch Programme, die aus einem fremden AppImage heraus gestartet werden
+    inside = bool(mount) and os.path.realpath(package_dir()).startswith(os.path.realpath(mount) + os.sep)
+    return file if file and inside and os.path.isfile(file) else ""
+
+
+def program_command() -> list:
+    """Linux: Befehl, mit dem sich das Programm neu starten laesst (Autostart, Startmenue)."""
+    if appimage():
+        return [appimage()]
+    for name in ("transkriptor", "start.sh"):   # installiertes Paket bzw. Quellcode
+        starter = os.path.join(install_root(), name)
+        if os.path.isfile(starter):
+            return [starter]
+    return [sys.executable, "-m", "transkriptor"]
+
+
 def package_dir() -> str:
     return os.path.dirname(os.path.abspath(__file__))
 
@@ -141,6 +161,11 @@ def python_for_subprocess() -> str:
         if os.path.exists(candidate):
             return candidate
     return exe
+
+
+def python_flags() -> list:
+    """Schalter fuer Arbeits- und Pruefprozesse. Die Linux-Pakete schirmen ihr Python von PYTHON*-Variablen ab."""
+    return ["-I", "-X", "utf8"] if not IS_WINDOWS and os.environ.get("TRANSKRIPTOR_PYTHON") else ["-X", "utf8"]
 
 
 def source_root_for_pythonpath() -> str:

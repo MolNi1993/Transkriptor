@@ -5,6 +5,7 @@ Adressen. Dialoge stehen mittig ueber dem abgedunkelten Hauptfenster.
 
     python tools/screenshots.py <bilderordner> <sprache>      main, running, remote, settings, settings-languages,
                                                               first-start und transcript.pdf
+                                                              (unter Linux: nur linux und linux-remote)
     python tools/screenshots.py --rtl <bilderordner>          shared/main-ar.png
     python tools/screenshots.py --pdf <datei.pdf> <bild.png>  Ausschnitt der PDF-Ausgabe (benoetigt pdftoppm)
 """
@@ -27,6 +28,8 @@ from PySide6.QtCore import QEventLoop, QRectF, Qt, QTimer  # noqa: E402
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPalette, QPen, QPixmap  # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
+LINUX = sys.platform.startswith("linux")
+SEP = "/" if LINUX else "\\"
 FILES = {
     "de": (["Besprechung.mp4", "Interview.mp3", "Vorlesung.mkv", "Sprachnotiz.m4a", "Webinar.webm"], r"D:\Transkripte"),
     "fr": (["Réunion.mp4", "Entretien.mp3", "Cours.mkv", "Note vocale.m4a", "Webinaire.webm"], r"D:\Transcriptions"),
@@ -58,6 +61,12 @@ TALK = {
            (32, 1, "I’ll send everyone an overview tomorrow."),
            (36, 2, "Thank you, then we’re done for today.")],
 }
+
+
+def sample(lang):
+    """Erfundene Dateinamen und Zielordner"""
+    names, folder = FILES.get(lang, FILES["en"])
+    return names, folder.replace("D:\\", "/home/demo/") if LINUX else folder
 
 
 def wait(ms=0):
@@ -130,7 +139,7 @@ def demo_window(lang):
     from transkriptor.app import MainWindow
     from transkriptor.runner import DONE, Entry
 
-    names, folder = FILES.get(lang, FILES["en"])
+    names, folder = sample(lang)
     gpu.pack_installed = lambda: True
     cfg = settings.load()
     cfg.update({"model": "large-v3", "device": "auto", "diarize": True, "timestamps": True, "out_format": "both",
@@ -143,7 +152,7 @@ def demo_window(lang):
     win.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
     win.show()
     for i, n in enumerate(names):
-        e = Entry(f"D:\\{n}", n, remote=(i == 3))
+        e = Entry(f"/home/demo/{n}" if LINUX else f"D:\\{n}", n, remote=(i == 3))
         e.status = DONE
         win.runner.entries.append(e)
     win.runner.list_changed.emit()
@@ -159,7 +168,7 @@ def demo_window(lang):
 def demo_log(win, lang, files):
     """Protokoll mit erfundenen Zeiten; files = angefangene Dateien, die letzte laeuft noch (ausser alle 5)."""
     from transkriptor.app import resolve
-    names, folder = FILES.get(lang, FILES["en"])
+    names, folder = sample(lang)
     spoken = f"lang_{lang if lang in TALK else 'en'}"
     clock = datetime.datetime(2026, 12, 22, 14, 30, 2)
     win.log_view.clear()
@@ -179,8 +188,8 @@ def demo_log(win, lang, files):
         if i + 1 == files < 5:
             break
         log("log_speakers", seconds - 3, n=speakers)
-        log("log_saved", 1, path=f"{folder}\\{stem}.txt")
-        log("log_saved", 0, path=f"{folder}\\{stem}.pdf")
+        log("log_saved", 1, path=f"{folder}{SEP}{stem}.txt")
+        log("log_saved", 0, path=f"{folder}{SEP}{stem}.pdf")
         log("log_file_done", 0, time=f"00:{seconds // 60:02d}:{seconds % 60:02d}", speed=speed)
     bar = win.log_view.verticalScrollBar()
     bar.setValue(bar.maximum())
@@ -203,20 +212,22 @@ def show_running(win, lang):
 def run_language(out, lang):
     from transkriptor import engine, export, i18n
     from transkriptor.app import APP_DISPLAY_NAME, LanguageDialog, SettingsDialog
-    from transkriptor.remote import netinfo, winconf
+    from transkriptor.remote import netinfo
     from transkriptor.remote.store import Device
+    from transkriptor.remote.system import system
     from transkriptor.remote_dialog import RemoteDialog
 
     out = os.path.join(out, lang)
     win = demo_window(lang)
     base = picture(win)
-    save(base, out, "main.png")
+    save(base, out, "linux.png" if LINUX else "main.png")
 
     # Fernzugriff: erfundener Rechner, erfundene Adressen; der QR-Code fuehrt nirgendwohin
     netinfo.host_name = lambda: "Demo-PC"
     netinfo.addresses = lambda: {"lan": ["192.168.178.20"], "tailscale": ["100.101.102.103"]}
-    winconf.firewall_rule_present = lambda: True
-    winconf.autostart_enabled = lambda: True
+    system.firewall_name = lambda: "ufw" if LINUX else "Windows"
+    system.firewall_rule_present = lambda port: True
+    system.autostart_enabled = lambda: True
     win.cfg.update({"remote_enabled": True, "tray_on_close": True})
     shown, win.cfg["remote_port"] = win.cfg["remote_port"], 47999
     win.remote.apply_settings()
@@ -232,9 +243,12 @@ def run_language(out, lang):
     for label in dlg.findChildren(QLabel):
         label.setText(label.text().replace("47999", str(shown)))
     wait(200)
-    save(over(base, dlg), out, "remote.png")
+    dlg.chk_close.setEnabled(True)  # hier gibt es keinen Infobereich
+    save(over(base, dlg), out, "linux-remote.png" if LINUX else "remote.png")
     win.remote.stop()
     dlg.close()
+    if LINUX:
+        return
 
     dlg = SettingsDialog(win)
     dlg.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
@@ -288,9 +302,12 @@ def pdf_excerpt(pdf, png):
 
 if __name__ == "__main__":
     app = QApplication(sys.argv[:1])
-    if sys.platform.startswith("linux"):
+    if LINUX:
         from PySide6.QtGui import QFont
         app.setFont(QFont("Noto Sans", 10))
+        app.setStyle("Fusion")
+        from transkriptor import linux
+        linux.load_fonts()   # Ordner fonts eines gebauten Pakets: TRANSKRIPTOR_HOME=build/linux/stage
     look(dark=False)
     if sys.argv[1] == "--pdf":
         pdf_excerpt(sys.argv[2], sys.argv[3])

@@ -17,10 +17,11 @@ from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from .. import APP_DISPLAY_NAME, __version__, engine, paths
 from .. import settings as settings_store
 from ..runner import FINAL, WAITING, Entry, gpu_ready
-from . import inbox, netinfo, winconf
+from . import inbox, netinfo
 from .history import History, file_key
 from .server import CommandError, Hub, ServerRunner
 from .store import DeviceStore
+from .system import system
 
 log = logging.getLogger(__name__)
 
@@ -94,14 +95,14 @@ class RemoteBridge(QObject):
             self.timer.start()
         else:
             self.timer.stop()
-        winconf.keep_awake(self.runner.running and bool(c["remote_keep_awake"]))
+        system.keep_awake(self.runner.running and bool(c["remote_keep_awake"]))
         self.win.update_tray()
         self.changed.emit()
 
     def stop(self) -> None:
         self.timer.stop()
         self.runner.stop()
-        winconf.keep_awake(False)
+        system.keep_awake(False)
 
     def _route_allowed(self, route: str) -> bool:
         if route == "lan":

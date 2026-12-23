@@ -89,7 +89,7 @@ class JsonLineProcess(QObject):
         self._done = False
 
     def start(self, args):
-        self.proc.start(paths.python_for_subprocess(), ["-X", "utf8", "-m", "transkriptor"] + args)
+        self.proc.start(paths.python_for_subprocess(), [*paths.python_flags(), "-m", "transkriptor", *args])
 
     def running(self) -> bool:
         return self.proc.state() != QProcess.ProcessState.NotRunning
@@ -195,7 +195,9 @@ class Runner(QObject):
         path = os.path.abspath(path)
         if any(e.path == path for e in self.entries):
             return None
-        entry = Entry(path, name or os.path.basename(path), remote, dict(opts or {}))
+        # Linux erlaubt Dateinamen, die kein gueltiges UTF-8 sind; der Anzeigename muss es sein
+        name = (name or os.path.basename(path)).encode("utf-8", "replace").decode("utf-8")
+        entry = Entry(path, name, remote, dict(opts or {}))
         self.entries.append(entry)
         self.list_changed.emit()
         return entry
@@ -303,7 +305,7 @@ class Runner(QObject):
         }
         self._job_path = os.path.join(paths.jobs_dir(), f"job-{int(time.time() * 1000)}.json")
         with open(self._job_path, "w", encoding="utf-8") as fh:
-            json.dump(job, fh, ensure_ascii=False)
+            json.dump(job, fh)
         self._got_done = False
         self._set_stage("st_preparing", {})
         self._worker = JsonLineProcess(self)

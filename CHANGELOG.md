@@ -2,6 +2,19 @@
 
 **English** · [Deutsch](CHANGELOG.de.md)
 
+## 3.0.0 for Linux – 2026-12-23
+
+First version for Linux, with the same features as version 3.0.0 for Windows.
+
+- **Two packages:** AppImage for all common distributions (glibc 2.34 or later) and .deb for Debian, Ubuntu and Linux Mint. Python, an FFmpeg
+  build without GPL parts and fonts for all interface languages are included.
+- **GPU package:** on Linux only cuBLAS is needed, about 0.6 GB instead of 1.3 GB.
+- **Remote access:** opens ufw or firewalld at the click of a button, for your own network and Tailscale only; starts at login; prevents sleep mode
+  through systemd. Networks of containers and virtual machines no longer appear in the QR code.
+- X11 and Wayland, light and dark appearance of the desktop, "Open with" for audio and video files.
+- The transcription process ends together with the program, even if the program crashes or is paused.
+- File names that are not valid UTF-8 are processed.
+
 ## 3.0.0 – 2026-12-22
 
 ### New

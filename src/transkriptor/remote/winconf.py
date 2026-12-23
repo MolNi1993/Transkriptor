@@ -13,10 +13,28 @@ RULE_NAME = EDITION["firewall_rule"]
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_VALUE = EDITION["data_dir"]
 IS_WIN = sys.platform == "win32"
+GROUP_TITLE = "Windows"
+TAILSCALE_URL = "https://tailscale.com/download/windows"
+AUTOSTART = IS_WIN
 
 
-def firewall_rule_present() -> bool | None:
-    """True/False, ob die Regel für genau dieses Programm existiert (None = nicht feststellbar)."""
+def firewall_name() -> str:
+    return "Windows"
+
+
+def can_open_firewall() -> bool:
+    return IS_WIN
+
+
+def firewall_pending() -> bool:
+    return False
+
+
+def firewall_rule_present(port: int = 0) -> bool | None:
+    """True/False, ob die Regel für genau dieses Programm existiert (None = nicht feststellbar).
+
+    Die Regel gilt für das Programm, nicht für einen Port (anders als unter Linux).
+    """
     if not IS_WIN:
         return None
     try:
@@ -54,7 +72,7 @@ def firewall_commands(exe: str) -> str:
     )
 
 
-def open_firewall() -> bool:
+def open_firewall(port: int = 0) -> bool:
     """Startet die Einrichtung mit Administratorrechten (Windows fragt nach). False = abgebrochen."""
     if not IS_WIN:
         return False

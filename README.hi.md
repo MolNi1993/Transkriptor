@@ -5,13 +5,14 @@
 <h1 align="center">Transkriptor</h1>
 
 <p align="center">
-  <b>ऑडियो और वीडियो को टेक्स्ट में बदलें – सीधे अपने Windows 11 PC पर, CPU या NVIDIA GPU पर Whisper के साथ</b><br>
+  <b>ऑडियो और वीडियो को टेक्स्ट में बदलें – सीधे अपने Windows 11 या Linux PC पर, CPU या NVIDIA GPU पर Whisper के साथ</b><br>
   टाइमस्टैम्प · वक्ता पहचान · TXT और PDF · लक्ज़मबर्गिश · इंटरफ़ेस की 11 भाषाएँ · Android रिमोट कंट्रोल · कोई क्लाउड नहीं
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="लाइसेंस: MIT" src="https://img.shields.io/badge/License-MIT-blue"></a>
   <img alt="Windows 11 x64" src="https://img.shields.io/badge/Windows-11%20x64-0078D4">
+  <img alt="Linux x86_64" src="https://img.shields.io/badge/Linux-x86__64-FCC624">
   <a href="../../releases/latest"><img alt="संस्करण 3.0.0" src="https://img.shields.io/badge/Version-3.0.0-success"></a>
   <img alt="इंटरनेट: केवल मॉडल डाउनलोड के लिए" src="https://img.shields.io/badge/Internet-model%20download%20only-lightgrey">
 </p>
@@ -32,7 +33,8 @@ Transkriptor रिकॉर्डिंग को टेक्स्ट मे�
 
 परिणाम एक TXT या PDF फ़ाइल है, चाहें तो टाइमस्टैम्प और अलग-अलग वक्ताओं के साथ। TXT फ़ाइल का सरल ढाँचा आगे के काम के लिए सुविधाजनक है, जैसे किसी AI सहायक के साथ।
 
-**डाउनलोड:** इंस्टॉलर [रिलीज़ पेज](../../releases/latest) पर है। Windows 11 (64-बिट) ज़रूरी है; NVIDIA GPU वैकल्पिक है।
+**डाउनलोड:** [Windows इंस्टॉलर](../../releases/latest) · [Linux: AppImage और .deb](../../releases/tag/v3.0.0-linux)। Windows 11 (64-बिट) या 2022 या उसके बाद का 64-बिट
+Linux डिस्ट्रिब्यूशन ज़रूरी है; NVIDIA GPU वैकल्पिक है।
 
 ## स्क्रीनशॉट
 
@@ -50,7 +52,11 @@ Transkriptor रिकॉर्डिंग को टेक्स्ट मे�
 |---|---|
 | ![सेटिंग्स](docs/images/hi/settings.png) | ![सेटिंग्स: भाषाओं की सूची](docs/images/hi/settings-languages.png) |
 
-> ये चित्र `tools/screenshots.py` Windows 11 पर सीधे इंटरफ़ेस से बनाता है; इनमें दिखने वाली फ़ाइलें, पथ, समय और पते काल्पनिक हैं।
+| Linux: मुख्य विंडो | Linux: रिमोट एक्सेस |
+|---|---|
+| ![Linux: मुख्य विंडो](docs/images/hi/linux.png) | ![Linux: रिमोट एक्सेस](docs/images/hi/linux-remote.png) |
+
+> ये चित्र `tools/screenshots.py` सीधे इंटरफ़ेस से बनाता है (Windows 11 पर, आख़िरी दो Linux पर); इनमें दिखने वाली फ़ाइलें, पथ, समय और पते काल्पनिक हैं।
 
 ## विषय-सूची
 
@@ -96,6 +102,8 @@ Windows 11 पर इंस्टॉल किए गए प्रोग्र�
 
 ## इंस्टॉलेशन
 
+### Windows
+
 1. [रिलीज़ पेज](../../releases/latest) से **`Transkriptor-v3.0.0-Setup.exe`** डाउनलोड करके चलाएँ।
 2. प्रोग्राम मौजूदा उपयोगकर्ता के लिए, बिना एडमिनिस्ट्रेटर अधिकारों के, `%LOCALAPPDATA%\Programs\Transkriptor` में इंस्टॉल होता है और स्टार्ट मेनू तथा डेस्कटॉप पर
    शॉर्टकट बनाता है। सेटअप आपके Windows की भाषा में चलता है (9 भाषाएँ, बाकी में अंग्रेज़ी)।
@@ -107,6 +115,26 @@ Python, FFmpeg और बाकी सब कुछ शामिल है। �
 **संस्करण 2 से अपग्रेड:** इंस्टॉलर संस्करण 2 को हटा देता है। सेटिंग्स, मॉडल और GPU पैकेज पहली शुरुआत पर ले लिए जाते हैं।
 
 अनइंस्टॉल: *Windows सेटिंग्स → ऐप्स*। तब पूछा जाता है कि मॉडल और सेटिंग्स भी हटाई जाएँ या नहीं।
+
+### Linux
+
+| डिस्ट्रिब्यूशन | [Linux रिलीज़](../../releases/tag/v3.0.0-linux) की फ़ाइल |
+|---|---|
+| Debian 12, Ubuntu 22.04, Linux Mint 21 या नया | `transkriptor_3.0.0_amd64.deb` |
+| Fedora, openSUSE, Arch और अन्य (glibc 2.34 या नया) | `Transkriptor-v3.0.0-linux-x86_64.AppImage` |
+
+**.deb:** `sudo apt install ./transkriptor_3.0.0_amd64.deb` से इंस्टॉल करें, `sudo apt remove transkriptor` से हटाएँ।
+
+**AppImage:** फ़ाइल को चलाने योग्य बनाकर शुरू करें, इंस्टॉल करने की ज़रूरत नहीं:
+
+```bash
+chmod +x Transkriptor-v3.0.0-linux-x86_64.AppImage
+./Transkriptor-v3.0.0-linux-x86_64.AppImage
+./Transkriptor-v3.0.0-linux-x86_64.AppImage --add-to-menu    # वैकल्पिक: ऐप्लिकेशन मेनू में जोड़ें
+```
+
+Python, FFmpeg और इंटरफ़ेस की सभी भाषाओं के फ़ॉन्ट शामिल हैं। हटाने के बाद भी मॉडल और सेटिंग्स `~/.local/share/transkriptor` और `~/.config/transkriptor` में रहते हैं,
+जब तक आप ये फ़ोल्डर न मिटाएँ।
 
 ## उपयोग
 
@@ -129,7 +157,7 @@ Python, FFmpeg और बाकी सब कुछ शामिल है। �
 | `small` | 485 MB | बिना GPU के अच्छी गुणवत्ता |
 | `base`, `tiny` | 145 / 75 MB | आज़माने के लिए |
 
-हर मॉडल पहली बार उपयोग पर एक बार `%LOCALAPPDATA%\Transkriptor\models` में डाउनलोड होता है। जो मॉडल किसी दूसरे प्रोग्राम ने Hugging Face से पहले ही डाउनलोड किए हैं, वे दोबारा काम
+हर मॉडल पहली बार उपयोग पर एक बार `%LOCALAPPDATA%\Transkriptor\models` (Windows) या `~/.local/share/transkriptor/models` (Linux) में डाउनलोड होता है। जो मॉडल किसी दूसरे प्रोग्राम ने Hugging Face से पहले ही डाउनलोड किए हैं, वे दोबारा काम
 में लिए जाते हैं।
 
 सामान्य Whisper **लक्ज़मबर्गिश** को ठीक से नहीं सँभालता: अक्सर उसे जर्मन समझता है और उच्चारण के अनुसार लिखता है। इसलिए लक्ज़मबर्गिश चुनते ही Transkriptor
@@ -165,7 +193,7 @@ TXT फ़ाइलें UTF-8 में होती हैं। PDF फ़�
 
 बिना कुछ किए सब कुछ CPU पर चलता है। NVIDIA ग्राफ़िक्स कार्ड के लिए:
 
-1. *सेटिंग्स → GPU त्वरण → GPU पैकेज डाउनलोड करें*। Transkriptor PyPI से NVIDIA की cuBLAS 12 और cuDNN 9 डाउनलोड करता है (एक बार, लगभग 1.3 GB) और SHA-256 से जाँचता है।
+1. *सेटिंग्स → GPU त्वरण → GPU पैकेज डाउनलोड करें*। Transkriptor PyPI से NVIDIA की cuBLAS 12 और cuDNN 9 डाउनलोड करता है (एक बार, लगभग 1.3 GB; Linux पर केवल cuBLAS, लगभग 0.6 GB) और SHA-256 से जाँचता है।
 2. फिर वह GPU को अलग प्रोसेस में जाँचता है और “स्थिति: तैयार – …” दिखाता है।
 3. *प्रोसेसर: स्वचालित* पर इसके बाद GPU का उपयोग होता है।
 
@@ -177,7 +205,8 @@ Android ऐप [Transkriptor Remote](https://github.com/MolNi1993/Transkriptor-R
 टेक्स्ट दिखाता है। घर पर कनेक्शन सीधे वाई-फ़ाई से, बाहर Tailscale से होता है, बिना पोर्ट फ़ॉरवर्डिंग के।
 
 1. PC पर *सेटिंग्स → रिमोट एक्सेस (Android)* खोलें और *रिमोट एक्सेस चालू करें* पर निशान लगाएँ।
-2. *Windows फ़ायरवॉल में अनुमति दें* पर क्लिक करें और Windows के प्रश्न की पुष्टि करें।
+2. *Windows फ़ायरवॉल में अनुमति दें* पर क्लिक करें और Windows के प्रश्न की पुष्टि करें। Linux पर बटन का नाम *फ़ायरवॉल में अनुमति दें* है और वह तब दिखता है जब ufw या
+   firewalld चालू हो।
 3. *QR कोड दिखाएँ* पर क्लिक करें और ऐप में कोड स्कैन करें।
 
 रिमोट एक्सेस शुरू में बंद रहता है, एन्क्रिप्टेड है और केवल जोड़े गए डिवाइस के लिए है। विवरण (अंग्रेज़ी): [docs/REMOTE-ACCESS.md](docs/REMOTE-ACCESS.md)।
@@ -187,7 +216,8 @@ Android ऐप [Transkriptor Remote](https://github.com/MolNi1993/Transkriptor-R
 - ऑडियो, वीडियो और टेक्स्ट केवल आपके कंप्यूटर पर संसाधित होते हैं।
 - Transkriptor केवल मॉडल (`huggingface.co`) और आपके कहने पर GPU पैकेज (`pypi.org`) डाउनलोड करने के लिए इंटरनेट से जुड़ता है। लाइब्रेरी की टेलीमेट्री बंद है।
 - कोई लॉग फ़ाइल नहीं लिखी जाती; लॉग केवल विंडो में होता है।
-- सेटिंग्स `%APPDATA%\Transkriptor` में, तथा मॉडल, GPU पैकेज और रिमोट एक्सेस का डेटा `%LOCALAPPDATA%\Transkriptor` में सहेजे जाते हैं।
+- सेटिंग्स `%APPDATA%\Transkriptor` (Linux पर `~/.config/transkriptor`) में, तथा मॉडल, GPU पैकेज और रिमोट एक्सेस का डेटा `%LOCALAPPDATA%\Transkriptor` (Linux पर
+  `~/.local/share/transkriptor`) में सहेजे जाते हैं।
 - PDF मेटाडेटा में शीर्षक और प्रोग्राम का नाम होता है, उपयोगकर्ता का नाम नहीं।
 
 ## तकनीक
@@ -205,13 +235,14 @@ flowchart LR
 
 | भाग | कार्यान्वयन |
 |---|---|
-| इंटरफ़ेस | Qt 6 (PySide6), Windows 11 की मूल शैली, बिना रीस्टार्ट के भाषा बदलना |
+| इंटरफ़ेस | Qt 6 (PySide6), Windows 11 की मूल शैली, Linux पर X11 और Wayland, बिना रीस्टार्ट के भाषा बदलना |
 | प्रोसेस | ट्रांसक्रिप्शन अलग प्रोसेस में चलता है; संदेश JSON पंक्तियों में; रोकने पर प्रोसेस ठहरता है, रद्द करने पर समाप्त होता है |
 | ऑडियो पढ़ना | PyAV, साथ में FFmpeg का अपना हल्का बिल्ड; ख़राब पैकेट छोड़ दिए जाते हैं |
 | वाक् पहचान | faster-whisper 1.2 / CTranslate2 4.9, GPU पर बैच में गणना |
 | वक्ता पहचान | sherpa-onnx 2.0, pyannote segmentation-3.0 और WeSpeaker ResNet34-LM के साथ, शब्द-दर-शब्द मिलान |
 | रिमोट एक्सेस | Python की मानक लाइब्रेरी पर आधारित HTTPS सर्वर, पिन किया गया सर्टिफ़िकेट, QR कोड से जोड़ना |
-| इंस्टॉलर | एम्बेडेड Python 3.12, छोटा C लॉन्चर, NSIS; Linux पर क्रॉस-बिल्ड |
+| Windows इंस्टॉलर | एम्बेडेड Python 3.12, छोटा C लॉन्चर, NSIS; Linux पर क्रॉस-बिल्ड |
+| Linux पैकेज | स्वतंत्र Python 3.12, एक ही फ़ाइलों से AppImage और .deb, glibc 2.34 वाले कंटेनर में बनाए गए |
 
 विस्तार से (जर्मन): [docs/TECHNIK.md](docs/TECHNIK.md)।
 
@@ -224,7 +255,14 @@ install.bat     :: .venv बनाता है और requirements.txt इं�
 start.bat       :: प्रोग्राम शुरू करता है
 ```
 
-**इंस्टॉलर बनाना** Linux पर, जैसे Ubuntu 24.04:
+**Linux पर चलाना** (Python 3.12 या नया):
+
+```bash
+./install.sh    # .venv बनाता है और requirements.txt इंस्टॉल करता है
+./start.sh      # प्रोग्राम शुरू करता है
+```
+
+**Windows इंस्टॉलर बनाना** Linux पर, जैसे Ubuntu 24.04:
 
 ```bash
 sudo apt install nsis gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 curl unzip git make nasm
@@ -233,7 +271,13 @@ installer/build_windows.sh       # -> dist/Transkriptor-v3.0.0-Setup.exe
 python tools/check_windows_bundle.py build/windows/stage
 ```
 
-पहली बार FFmpeg भी कंपाइल होता है (दो कोर पर लगभग 10 मिनट)।
+**Linux पैकेज बनाना** (केवल Docker या Podman चाहिए):
+
+```bash
+installer/build_linux.sh         # -> dist/*.AppImage और dist/*.deb
+```
+
+पहली बार हर बिल्ड में FFmpeg भी कंपाइल होता है (दो कोर पर लगभग 10 मिनट)।
 
 **परीक्षण** Linux पर, बिना डिस्प्ले के:
 
@@ -242,6 +286,7 @@ pip install -r requirements-dev.txt
 python tools/make_test_media.py testmedia        # कृत्रिम आवाज़ें: mp3, aac, mp4, mkv, webm
 python tools/gui_smoke_test.py testmedia tiny    # असली ट्रांसक्रिप्शन के साथ इंटरफ़ेस
 python tools/remote_test.py                      # बाहर से रिमोट एक्सेस
+python tools/linux_test.py transkriptor testmedia  # इंस्टॉल किया हुआ Linux पैकेज
 ```
 
 ## प्रोजेक्ट की संरचना
@@ -255,8 +300,10 @@ src/transkriptor/        प्रोग्राम
   export.py              TXT और PDF
   gpu.py                 GPU पैकेज और GPU जाँच
   i18n.py                11 भाषाओं के टेक्स्ट
-  remote/                रिमोट एक्सेस: HTTPS सर्वर, जोड़ना, इनबॉक्स, Windows सेटिंग्स
+  linux.py               Linux: शुरुआत, फ़ॉन्ट, ऐप्लिकेशन मेनू
+  remote/                रिमोट एक्सेस: HTTPS सर्वर, जोड़ना, इनबॉक्स, Windows और Linux सेटिंग्स
 installer/               Windows बिल्ड, FFmpeg बिल्ड, NSIS स्क्रिप्ट, लॉन्चर
+  linux/                 Linux बिल्ड: कंटेनर, AppImage, .deb
 tools/                   परीक्षण, स्क्रीनशॉट, परीक्षण रिकॉर्डिंग
 docs/                    तकनीकी विवरण, रिमोट एक्सेस, चित्र
 licenses/                शामिल लाइब्रेरी के लाइसेंस
@@ -274,3 +321,5 @@ Transkriptor [MIT लाइसेंस](LICENSE) के तहत मुक्�
 - रिकॉर्डिंग के अंत में सन्नाटा होने पर Whisper कभी-कभी कोई वाक्य गढ़ लेता है (“धन्यवाद।”)।
 - इंटरफ़ेस के अनुवाद AI से बने हैं। सुधारों का स्वागत है (`src/transkriptor/i18n.py`)।
 - Windows 10 पर परीक्षण नहीं हुआ है।
+- Linux: GPU त्वरण को अभी NVIDIA कार्ड पर आज़माया नहीं गया है। अंतर्निहित GPU जाँच तय करती है; वह असफल हो तो CPU काम करता है।
+- Linux: GNOME में सूचना क्षेत्र का आइकन केवल *AppIndicator* एक्सटेंशन के साथ दिखता है (Ubuntu में शामिल है)।

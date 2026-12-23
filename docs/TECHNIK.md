@@ -9,7 +9,7 @@ Das Programm besteht aus drei Prozessarten:
 
 | Prozess | Start | Aufgabe |
 |---|---|---|
-| **Oberfläche** | `Transkriptor.exe` (C-Starter, lädt das eingebettete Python und führt `-m transkriptor` aus) | Fenster, Einstellungen, Warteschlange, Server für den Fernzugriff, GPU-Paket-Download |
+| **Oberfläche** | Windows: `Transkriptor.exe` (C-Starter, lädt das eingebettete Python und führt `-m transkriptor` aus); Linux: Shell-Starter `transkriptor` | Fenster, Einstellungen, Warteschlange, Server für den Fernzugriff, GPU-Paket-Download |
 | **Arbeitsprozess** | `pythonw.exe -X utf8 -m transkriptor --worker <auftrag.json>` | Audio lesen, Whisper, Sprechererkennung, TXT/PDF schreiben |
 | **GPU-Prüfung** | `pythonw.exe -X utf8 -m transkriptor --gpu-probe` | prüft, ob Whisper mit CUDA wirklich rechnet |
 
@@ -28,7 +28,7 @@ sequenceDiagram
     W-->>UI: @@{"t":"log","key":"log_saved","args":{"path":"..."}}
     W-->>UI: @@{"t":"file_done","index":0,"outputs":[...]}
     W-->>UI: @@{"t":"done","ok":3,"total":3}
-    UI->>W: Pause = Prozess anhalten (NtSuspendProcess)
+    UI->>W: Pause = Prozess anhalten (NtSuspendProcess bzw. SIGSTOP)
     UI->>W: Abbrechen = Prozess beenden
 ```
 
@@ -46,6 +46,7 @@ sequenceDiagram
 | `gpu.py` | GPU-Paket (Download, SHA-256, Entpacken), DLL-Suchpfad, GPU-Prüfung |
 | `i18n.py` | 11 Oberflächensprachen, 173 Texte je Sprache, Sprachnamen, Schriften, Zahlenformat |
 | `settings.py` / `paths.py` | Einstellungen (JSON, atomar geschrieben), Speicherorte |
+| `linux.py` | nur Linux: Programmstart, Ersatzbibliotheken, Schriften, Startmenü, Aufräumen beim Beenden (Abschnitt 8) |
 
 ## 2. Ablauf je Datei
 
@@ -145,6 +146,8 @@ Zeilen von stderr; lief er auf der GPU, wird die gespeicherte GPU-Prüfung verwo
 
 ## 4. GPU
 
+Windows:
+
 - CTranslate2 4.9.2 (Windows) ist mit CUDA 12.8 gebaut und lädt zur Laufzeit `cublas64_12.dll`
   sowie die cuDNN-9-Teilbibliotheken.
 - GPU-Paket (nur auf Wunsch, ~1,3 GB Download, ~1,8 GB entpackt):
@@ -158,8 +161,20 @@ Zeilen von stderr; lief er auf der GPU, wird die gespeicherte GPU-Prüfung verwo
   `%LOCALAPPDATA%\<Datenordner>\gpu`. Der Austausch erfolgt atomar über einen Zwischenordner.
 - Vor dem Import von CTranslate2 wird der Ordner vorne in `PATH` eingetragen und per
   `os.add_dll_directory` registriert.
+
+Linux:
+
+- Die Linux-Wheels von CTranslate2 4.9.2 sind mit `WITH_CUDNN=OFF` und `CUDA_DYNAMIC_LOADING=ON` gebaut: Zur Laufzeit wird nur
+  `libcublas.so.12` geladen, cuDNN entfällt.
+- GPU-Paket (~0,6 GB Download, ~0,8 GB entpackt): `nvidia_cublas_cu12-12.9.2.10-py3-none-manylinux_2_27_x86_64.whl`,
+  SHA-256 `e4f53a8c…b2104c1702`; entpackt werden `libcublas.so.12` und `libcublasLt.so.12`.
+- Vor dem Import von CTranslate2 lädt `gpu.setup_dll_path` beide Bibliotheken mit vollem Pfad. CTranslate2 findet sie danach über
+  ihren Namen; `LD_LIBRARY_PATH` bleibt unverändert.
+
+Beide:
+
 - GPU-Prüfung: lädt das Modell `tiny` mit `float16` auf CUDA und transkribiert 3 s Rauschen
-  (Encoder → cuDNN, Decoder → cuBLAS). Ergebnis und Schlüssel (CTranslate2-Version + Paketversion)
+  (Windows: Encoder → cuDNN, Decoder → cuBLAS; Linux: beides cuBLAS). Ergebnis und Schlüssel (CTranslate2-Version + Paketversion)
   werden gespeichert; „Rechenwerk: Automatisch“ nutzt die GPU nur bei gültiger, erfolgreicher Prüfung.
 - Scheitert das Laden auf CUDA mit einer Ausnahme, fällt der Arbeitsprozess auf die CPU zurück.
 
@@ -176,17 +191,20 @@ Zeilen von stderr; lief er auf der GPU, wird die gespeicherte GPU-Prüfung verwo
 - Umschaltung ohne Neustart: alle Texte und Auswahllisten werden neu gesetzt (die Auswahl bleibt
   erhalten); bei Arabisch/Urdu `Qt.RightToLeft` für die ganze Anwendung.
 - Für Chinesisch, Hindi und Bengali wird die passende Windows-Schrift gesetzt (`i18n.font_families`), sonst mischt Windows die Zeichen
-  aus mehreren Schriften.
+  aus mehreren Schriften. Unter Linux bleibt die Systemschrift vorn, dahinter steht die passende Noto-Schrift.
+- Texte, die unter Linux anders lauten (Firewall, Autostart, GPU-Paket), stehen in `i18n.LINUX_STRINGS`.
 - Meldungsfenster nutzen eigene, übersetzte Schaltflächen.
 - Platzhalter werden geprüft: Der Oberflächentest sucht nach jeder Umschaltung nach offenen `{…}`.
 
 ## 6. Einstellungen und Speicherorte
 
-| Was | Wo |
-|---|---|
-| Programm | `%LOCALAPPDATA%\Programs\<Programmordner>` |
-| Einstellungen | `%APPDATA%\<Datenordner>\settings.json` |
-| Modelle, GPU-Paket, Aufträge | `%LOCALAPPDATA%\<Datenordner>\` |
+| Was | Windows | Linux |
+|---|---|---|
+| Programm | `%LOCALAPPDATA%\Programs\<Programmordner>` | AppImage-Datei bzw. `/opt/transkriptor` |
+| Einstellungen | `%APPDATA%\<Datenordner>\settings.json` | `~/.config/transkriptor/settings.json` |
+| Modelle, GPU-Paket, Aufträge | `%LOCALAPPDATA%\<Datenordner>\` | `~/.local/share/transkriptor/` |
+
+Unter Linux gelten `XDG_CONFIG_HOME` und `XDG_DATA_HOME`, falls gesetzt.
 
 `settings.json` enthält: `ui_language`, `rec_language`, `model`, `device`, `out_format`,
 `timestamps`, `diarize`, `num_speakers`, `out_dir`, `gpu_probe`, `window_geometry`, `tray_on_close` und die Vorgaben des
@@ -219,7 +237,43 @@ Der Installer wird vollständig unter Linux erzeugt:
 
 Ergebnis: `dist/<installer_name>.exe` (ca. 102 MB, installiert ca. 360 MB) plus `.sha256`.
 
-## 8. Tests
+## 8. Linux
+
+### Unterschiede im Programm
+
+| Aufgabe | Windows (`remote/winconf.py`) | Linux (`remote/linuxconf.py`, `linux.py`) |
+|---|---|---|
+| Firewall | Regel für das Programm (netsh) | Portfreigabe in ufw oder firewalld über pkexec; gemerkt in `remote/firewall.json`, weil sich der Zustand ohne Administratorrechte nicht lesen lässt |
+| Autostart | Registrierung (`Run`) | `~/.config/autostart/*.desktop` |
+| Wachhalten | `SetThreadExecutionState` | `systemd-inhibit --what=sleep`; endet das Programm, schließt sich die Leitung zum Hilfsprozess und die Sperre ist aufgehoben |
+| Abmelden | `commitDataRequest` | SIGTERM, SIGINT, SIGHUP: sichern und beenden |
+| Ende des Arbeitsprozesses | mit dem Programm | zusätzlich `PR_SET_PDEATHSIG`: endet auch bei einem Absturz des Programms |
+| PDF | Qt-Plattform `windows` | Qt-Plattform `offscreen`, keine Verbindung zum Bildschirm nötig |
+
+`remote/system.py` wählt das passende Modul. Beim Start mit `--tray` wartet das Programm unter Linux bis zu 20 Sekunden auf den
+Infobereich; kommt er nicht, erscheint das Fenster minimiert.
+
+### Build (`installer/build_linux.sh`)
+
+Läuft vollständig in einem Container mit glibc 2.34 (`installer/linux/Dockerfile`, Grundlage `manylinux_2_34`):
+
+1. **Python 3.12.16** aus python-build-standalone (SHA-256 geprüft).
+2. **Pakete** aus der fest gepinnten `requirements.txt`, nur Wheels.
+3. **FFmpeg tauschen:** `installer/build_ffmpeg.sh … linux` baut FFmpeg 9.0.2 mit denselben Schaltern wie für Windows;
+   `installer/linux/swap_ffmpeg.py` schreibt die Verweise der PyAV-Module mit `patchelf` um und prüft, dass jede benötigte Funktion samt
+   Versionsangabe vorhanden ist.
+4. **Modelle der Sprechererkennung** mit fester Revision und SHA-256.
+5. **Verschlanken** (`installer/linux/trim.py`): Aus Qt bleiben die Plugins für X11, Wayland, GTK und das Desktop-Portal; aus Python verschwinden
+   Tk, Terminalfunktionen, Tests und `_dbm` (Berkeley DB).
+6. **Schriften** (Noto Sans für Latein/Kyrillisch/Griechisch, Arabisch, Bengali, Devanagari, vereinfachtes Chinesisch) und **Ersatzbibliotheken**
+   im Ordner `lib`: `linux.preload_libraries` lädt sie nur, wenn das System die jeweilige Bibliothek nicht hat (oft `libxcb-cursor`).
+7. **Prüfung** mit `tools/check_linux_bundle.py`: Abhängigkeiten, glibc- und libstdc++-Versionen, keine GPL-Teile im FFmpeg.
+8. **AppImage:** statischer Starter `type2-runtime` 20251108 (braucht kein libfuse2) und ein SquashFS-Archiv mit zstd.
+9. **.deb:** dieselben Dateien unter `/opt/transkriptor`, dazu `/usr/bin/transkriptor`, Startmenü-Eintrag und Symbol; ohne Installationsskripte.
+
+Der Starter setzt weder `LD_LIBRARY_PATH` noch `PYTHONPATH`, damit Programme, die Transkriptor öffnet (Dateimanager, Browser), ungestört bleiben.
+
+## 9. Tests
 
 | Test | Werkzeug | Ergebnis (3.0.0) |
 |---|---|---|
@@ -228,6 +282,10 @@ Ergebnis: `dist/<installer_name>.exe` (ca. 102 MB, installiert ca. 360 MB) plus 
 | Installiertes Programm | `tools/remote_exe_test.py`, Windows 11 | `tiny` auf der CPU und `large-v3` auf einer RTX 3090: Transkript plausibel, zwei Sprecher, PDF gültig |
 | Tonformate | Decoder des installierten Programms, Windows 11 | 24 Dateien: alle Formate der README, dazu AMR schmal- und breitbandig, AC-3, E-AC-3, DTS, ALAC, AV1- und HEVC-Videos |
 | Setup | Windows 11 | Installation, Update von Version 2 mit Übernahme der Daten, Setup bei laufendem Programm, Deinstallation |
+| Linux-Pakete | `tools/linux_test.py` von außen: .deb unter Debian 12 und Ubuntu 22.04, AppImage unter Ubuntu 24.04, Fedora 45, openSUSE Tumbleweed und Arch (Container, X11) | je 15/15: zehn Aufnahmen in allen Formaten, zwei Sprecher, PDF, zweiter Start, SIGTERM, Absturz, Startmenü |
+| Linux-Systemfunktionen | Container mit systemd | Freigabe und Portwechsel mit echtem ufw und firewalld, Autostart, Sperre des Bereitschaftsmodus auch nach hartem Ende aufgehoben |
+| Linux: Wayland und GTK | Debian 12 mit Weston bzw. GTK 3 | Fenster startet, keine Fehler |
+| Linux: GPU-Paket | echter Download | Prüfsumme, Entpacken und Laden von cuBLAS 12.9 in Ordnung; gerechnet wurde damit mangels NVIDIA-Karte nicht |
 | Windows-Paket | `tools/check_windows_bundle.py` | 162 PE-Dateien x64, alle DLL-Abhängigkeiten auflösbar, Pflichtdateien vorhanden |
 | Sprechererkennung | deutscher Dialog (6 Beiträge), französischer Dialog (4 Beiträge) | 2 Sprecher, alle Beiträge richtig zugeordnet |
 | Sprachen | automatische Erkennung | DE 100 %, FR 100 %, EN 99 %; LB ohne ZLS-Modell als DE erkannt |
@@ -235,5 +293,5 @@ Ergebnis: `dist/<installer_name>.exe` (ca. 102 MB, installiert ca. 360 MB) plus 
 
 Die Testaufnahmen erzeugt `tools/make_test_media.py` mit synthetischen Stimmen (Piper).
 
-Nicht geprüft: Windows 10, der Download des GPU-Pakets aus dem Programm heraus (geprüft wurde mit vorhandenen CUDA-Bibliotheken), Verbindung
+Nicht geprüft: Transkription auf einer NVIDIA-Karte unter Linux, Linux auf einem echten Arbeitsplatz mit GNOME oder KDE, Windows 10, der Download des GPU-Pakets aus dem Programm heraus (geprüft wurde mit vorhandenen CUDA-Bibliotheken), Verbindung
 über WLAN und Tailscale mit einem echten Handy (geprüft wurde im Android-Emulator).

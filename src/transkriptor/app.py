@@ -167,9 +167,6 @@ class SettingsDialog(QDialog):
         self.btn_gpu_remove.clicked.connect(self._gpu_remove)
         self.btn_gpu_cancel.clicked.connect(self._gpu_cancel)
         self.btn_gpu_cancel.setVisible(False)
-        if not paths.IS_WINDOWS:  # das GPU-Paket gibt es nur fuer Windows
-            self.btn_gpu_install.setVisible(False)
-            self.btn_gpu_remove.setVisible(False)
         layout.addWidget(self.grp_gpu)
 
         # --- Speicherort
@@ -375,8 +372,8 @@ def ui_font(code=None) -> QFont:
         app.setProperty("base_font", app.font())
     font = QFont(app.property("base_font"))
     families = i18n.font_families(code)
-    if sys.platform == "win32" and families:
-        font.setFamilies(families)
+    if families:  # Linux: lateinische Zeichen weiter in der Schrift des Systems
+        font.setFamilies(families if sys.platform == "win32" else [font.family(), *families])
     return font
 
 
@@ -784,7 +781,10 @@ class MainWindow(QMainWindow):
             self.runner.add(p)
 
     def choose_files(self):
-        exts = " ".join("*" + e for e in sorted(engine.SUPPORTED_EXTS))
+        exts = sorted(engine.SUPPORTED_EXTS)
+        if not paths.IS_WINDOWS:  # Dateidialoge unter Linux unterscheiden Gross- und Kleinschreibung
+            exts += [e.upper() for e in exts]
+        exts = " ".join("*" + e for e in exts)
         files, _ = QFileDialog.getOpenFileNames(
             self, tr("dlg_choose_files"), "", f"{tr('filter_media')} ({exts});;{tr('filter_all')} (*.*)")
         self.add_paths(files)
@@ -1062,6 +1062,18 @@ class SingleInstance(QObject):
         read()
 
 
+def wait_for_tray(win, seconds=20):
+    """Linux: Beim Autostart ist der Infobereich oft noch nicht da. Kommt er nicht, erscheint das Fenster minimiert."""
+    if win.isVisible():
+        return
+    if QSystemTrayIcon.isSystemTrayAvailable():
+        win.update_tray()
+    elif seconds <= 0:
+        win.showMinimized()
+    else:
+        QTimer.singleShot(1000, win, lambda: wait_for_tray(win, seconds - 1))
+
+
 def main(argv=None) -> int:
     if sys.platform == "win32":
         try:
@@ -1074,6 +1086,10 @@ def main(argv=None) -> int:
     app.setApplicationDisplayName(APP_DISPLAY_NAME)
     app.setWindowIcon(app_icon())
     app.setQuitOnLastWindowClosed(False)  # das Programm kann im Infobereich weiterlaufen
+    if not paths.IS_WINDOWS:
+        from . import linux
+        app.setDesktopFileName(linux.DESKTOP_ID)  # verbindet das Fenster mit Symbol und Startmenue-Eintrag
+        linux.load_fonts()
     argv = list(argv or [])
     single = SingleInstance()
     if single.hand_over([os.path.abspath(a) if not a.startswith("-") else a for a in argv]):
@@ -1096,12 +1112,20 @@ def main(argv=None) -> int:
         win.add_paths([a for a in args if not a.startswith("-")])
 
     single.received.connect(received)
-    if "--tray" not in argv or not QSystemTrayIcon.isSystemTrayAvailable():
+    if "--tray" not in argv:
         win.show()
+    elif not QSystemTrayIcon.isSystemTrayAvailable():
+        if paths.IS_WINDOWS:
+            win.show()
+        else:
+            wait_for_tray(win)
     win.update_tray()
     win.add_paths([a for a in argv if not a.startswith("-")])
     win.remote.restore()
     QTimer.singleShot(0, win.remote.apply_settings)
     if paths.IS_WINDOWS:  # Abmelden/Herunterfahren: Einstellungen sichern, Arbeitsprozess beenden
         app.commitDataRequest.connect(lambda *_: win.shutdown())
+    else:
+        linux.refresh_entries()
+        linux.on_terminate(lambda: (win.shutdown(), app.quit()))
     return app.exec()

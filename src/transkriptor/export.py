@@ -118,11 +118,13 @@ def _ensure_qt():
     from PySide6.QtGui import QGuiApplication
     app = QGuiApplication.instance()
     if app is None:
-        if sys.platform != "win32" and not os.environ.get("DISPLAY") \
-                and not os.environ.get("WAYLAND_DISPLAY"):
-            os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        if sys.platform != "win32":  # der Arbeitsprozess braucht keine Verbindung zum Bildschirm
+            os.environ["QT_QPA_PLATFORM"] = "offscreen"
         _qt_app = QGuiApplication(["transkriptor"])
         app = _qt_app
+        if sys.platform != "win32":
+            from . import linux
+            linux.load_fonts()
     return app
 
 
